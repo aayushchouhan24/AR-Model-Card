@@ -1,0 +1,270 @@
+@import "tailwindcss";
+
+@plugin "tailwindcss-animate";
+
+@custom-variant dark (&:is(.dark *));
+
+@theme {
+  --font-sans: "Inter", system-ui, -apple-system, sans-serif;
+
+  /* Custom App Colors */
+  --color-accent-500: #6c5ce7;
+  --color-accent-400: #a29bfe;
+  --color-accent-300: #d4cfff;
+  /* override accent colors to neutral grays */
+  --color-accent-500: #9ca3af;
+  --color-accent-400: #bdbdbd;
+  --color-accent-300: #e6e6e6;
+  --color-glass: rgba(255, 255, 255, 0.06);
+  --color-glass-border: rgba(255, 255, 255, 0.1);
+  --color-glass-hover: rgba(255, 255, 255, 0.1);
+
+  /* Shadcn Colors */
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+
+  --radius-lg: var(--radius);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-sm: calc(var(--radius) - 4px);
+}
+
+:root {
+  /* Stone / grayscale theme */
+  --background: #0b0b0d; /* near black */
+  --foreground: #e6e6e6;
+
+  --card: #0f0f11;
+  --card-foreground: #e6e6e6;
+
+  --popover: #0f0f11;
+  --popover-foreground: #e6e6e6;
+
+  /* Primary and accents set to neutral grays (no color) */
+  --primary: #a3a3a3;
+  --primary-foreground: #ffffff;
+
+  --secondary: #151516;
+  --secondary-foreground: #e6e6e6;
+
+  --muted: #1b1b1d;
+  --muted-foreground: #bdbdbd;
+
+  --accent: #9ca3af;
+  --accent-foreground: #e6e6e6;
+
+  --destructive: #b91c1c;
+  --destructive-foreground: #ffffff;
+
+  --border: #222225;
+  --input: #141416;
+  --ring: #9ca3af;
+
+  --radius: 0.75rem;
+}
+
+.dark {
+  /* Copy the same ultra-dark variables */
+  --background: oklch(0.12 0 0);
+  --foreground: oklch(0.95 0 0);
+  --card: oklch(0.15 0 0);
+  --card-foreground: oklch(0.95 0 0);
+  --popover: oklch(0.15 0 0);
+  --popover-foreground: oklch(0.95 0 0);
+  --primary: oklch(0.65 0.25 285);
+  --primary-foreground: oklch(0.98 0 0);
+  --secondary: oklch(0.20 0 0);
+  --secondary-foreground: oklch(0.95 0 0);
+  --muted: oklch(0.20 0 0);
+  --muted-foreground: oklch(0.65 0 0);
+  --accent: oklch(0.25 0.05 285);
+  --accent-foreground: oklch(0.95 0 0);
+  --destructive: oklch(0.5 0.2 25);
+  --destructive-foreground: oklch(0.98 0 0);
+  --border: oklch(0.25 0 0);
+  --input: oklch(0.25 0 0);
+  --ring: oklch(0.65 0.25 285);
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  body {
+    @apply bg-background text-foreground;
+  }
+}
+
+/* ── Base ── */
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+  width: 100%;
+  overflow-x: hidden;
+}
+
+body {
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* ── Glass ── */
+.glass {
+  background: var(--color-glass);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border: 1px solid var(--color-glass-border);
+}
+
+.glass-card {
+  background: var(--color-glass);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border: 1px solid var(--color-glass-border);
+  border-radius: 1rem;
+  transition: all 0.3s ease;
+}
+
+.glass-card:hover {
+  background: var(--color-glass-hover);
+  border-color: rgba(255, 255, 255, 0.15);
+  transform: translateY(-2px);
+}
+
+/* ── Gradient Text ── */
+.gradient-text {
+  background: linear-gradient(135deg, var(--color-accent-400), var(--color-accent-300));
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+
+/* ── AR container ── */
+.ar-container {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+}
+
+.ar-container video {
+  /* Let MindAR manage the video styling */
+}
+
+/* ── Custom Target Scanner Animations ── */
+@keyframes scan-line {
+  0% {
+    top: 0%;
+  }
+  50% {
+    top: 100%;
+  }
+  100% {
+    top: 0%;
+  }
+}
+
+@keyframes pulse-bracket {
+  0%, 100% {
+    opacity: 0.5;
+    transform: scale(1);
+    border-color: var(--primary);
+    box-shadow: 0 0 10px rgba(108, 92, 231, 0.1);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.02);
+    border-color: oklch(0.7 0.25 285);
+    box-shadow: 0 0 25px rgba(108, 92, 231, 0.5);
+  }
+}
+
+.animate-scan-line {
+  animation: scan-line 4s ease-in-out infinite;
+}
+
+.animate-pulse-bracket {
+  animation: pulse-bracket 2.5s ease-in-out infinite;
+}
+/* remove purple glow from pulse bracket, use neutral shadow */
+@keyframes pulse-bracket-neutral {
+  0%, 100% {
+    opacity: 0.5;
+    transform: scale(1);
+    border-color: #9ca3af;
+    box-shadow: 0 0 10px rgba(156,163,175,0.08);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.02);
+    border-color: #bdbdbd;
+    box-shadow: 0 0 18px rgba(156,163,175,0.12);
+  }
+}
+
+.animate-pulse-bracket {
+  animation: pulse-bracket-neutral 2.5s ease-in-out infinite;
+}
+
+/* Stats card dotted overlay on the right */
+.stats-dot-bg {
+  background-image: radial-gradient(circle at 0 0, rgba(255,255,255,0.06) 1px, transparent 0);
+  background-size: 12px 12px;
+  opacity: 0.06;
+}
+
+/* Panel outer container used for grouping lists */
+.panel-outer {
+  background: linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));
+  border-radius: 1rem;
+  border: 1px solid rgba(255,255,255,0.05);
+}
+
+/* Gradient primary button used in header */
+.btn-gradient {
+  background: linear-gradient(90deg, #3a3a3a, #1f1f1f 60%);
+  color: white;
+  box-shadow: 0 6px 20px rgba(0,0,0,0.45);
+}
+
+
+/* Experience list scrollbar styles (thin, subtle) */
+.custom-scrollbar {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255,255,255,0.12) transparent;
+}
+.custom-scrollbar::-webkit-scrollbar {
+  width: 10px;
+}
+.custom-scrollbar::-webkit-scrollbar-track {
+  background: transparent;
+}
+.custom-scrollbar::-webkit-scrollbar-thumb {
+  background: rgba(255,255,255,0.08);
+  border-radius: 9999px;
+  border: 2px solid transparent;
+  background-clip: padding-box;
+}
