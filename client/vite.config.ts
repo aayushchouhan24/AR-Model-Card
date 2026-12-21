@@ -36,6 +36,7 @@ function mindARThreeCompat(): Plugin {
 
 // Triggering Vite restart to reload Tailwind plugins
 export default defineConfig({
+  base: './',
   plugins: [react(), tailwindcss(), mindARThreeCompat()],
   resolve: {
     alias: {

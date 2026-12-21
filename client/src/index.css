@@ -5,7 +5,27 @@
 @custom-variant dark (&:is(.dark *));
 
 @theme {
-  --font-sans: "Inter", system-ui, -apple-system, sans-serif;
+  --font-sans: "M PLUS Rounded 1c", system-ui, -apple-system, sans-serif;
+  --font-display: "Bangers", "M PLUS Rounded 1c", system-ui, sans-serif;
+
+  /* Manga: ink on paper. The app's classes were written for a dark UI, so white/black
+     and the zinc scale are swapped here; .ink-panel swaps them back for black panels. */
+  --color-ink: #111111;
+  --color-paper: #fbf7ec;
+  --color-manga-red: #e4002b;
+  --color-white: #111111;
+  --color-black: #fbf7ec;
+  --color-zinc-50: #09090b;
+  --color-zinc-100: #18181b;
+  --color-zinc-200: #27272a;
+  --color-zinc-300: #2f2f35;
+  --color-zinc-400: #4a4a52;
+  --color-zinc-500: #6b6b73;
+  --color-zinc-600: #9a9aa2;
+  --color-zinc-700: #d6d3c8;
+  --color-zinc-800: #e6e1d3;
+  --color-zinc-900: #f1ece0;
+  --color-zinc-950: #f7f3e8;
 
   /* Custom App Colors */
   --color-accent-500: #6c5ce7;
@@ -46,60 +66,26 @@
 }
 
 :root {
-  /* Stone / grayscale theme */
-  --background: #0b0b0d; /* near black */
-  --foreground: #e6e6e6;
-
-  --card: #0f0f11;
-  --card-foreground: #e6e6e6;
-
-  --popover: #0f0f11;
-  --popover-foreground: #e6e6e6;
-
-  /* Primary and accents set to neutral grays (no color) */
-  --primary: #a3a3a3;
-  --primary-foreground: #ffffff;
-
-  --secondary: #151516;
-  --secondary-foreground: #e6e6e6;
-
-  --muted: #1b1b1d;
-  --muted-foreground: #bdbdbd;
-
-  --accent: #9ca3af;
-  --accent-foreground: #e6e6e6;
-
-  --destructive: #b91c1c;
-  --destructive-foreground: #ffffff;
-
-  --border: #222225;
-  --input: #141416;
-  --ring: #9ca3af;
-
-  --radius: 0.75rem;
-}
-
-.dark {
-  /* Copy the same ultra-dark variables */
-  --background: oklch(0.12 0 0);
-  --foreground: oklch(0.95 0 0);
-  --card: oklch(0.15 0 0);
-  --card-foreground: oklch(0.95 0 0);
-  --popover: oklch(0.15 0 0);
-  --popover-foreground: oklch(0.95 0 0);
-  --primary: oklch(0.65 0.25 285);
-  --primary-foreground: oklch(0.98 0 0);
-  --secondary: oklch(0.20 0 0);
-  --secondary-foreground: oklch(0.95 0 0);
-  --muted: oklch(0.20 0 0);
-  --muted-foreground: oklch(0.65 0 0);
-  --accent: oklch(0.25 0.05 285);
-  --accent-foreground: oklch(0.95 0 0);
-  --destructive: oklch(0.5 0.2 25);
-  --destructive-foreground: oklch(0.98 0 0);
-  --border: oklch(0.25 0 0);
-  --input: oklch(0.25 0 0);
-  --ring: oklch(0.65 0.25 285);
+  --background: #f3eedf; /* manga paper */
+  --foreground: #111111;
+  --card: #fffdf6;
+  --card-foreground: #111111;
+  --popover: #fffdf6;
+  --popover-foreground: #111111;
+  --primary: #111111;
+  --primary-foreground: #fbf7ec;
+  --secondary: #ebe5d4;
+  --secondary-foreground: #111111;
+  --muted: #ebe5d4;
+  --muted-foreground: #4a4a52;
+  --accent: #e4002b;
+  --accent-foreground: #fbf7ec;
+  --destructive: #e4002b;
+  --destructive-foreground: #fbf7ec;
+  --border: #111111;
+  --input: #fffdf6;
+  --ring: #e4002b;
+  --radius: 0.25rem;
 }
 
 @layer base {
@@ -268,3 +254,71 @@ body {
   border: 2px solid transparent;
   background-clip: padding-box;
 }
+
+
+/* ── Manga ── */
+.ink-panel {
+  --color-white: #ffffff;
+  --color-black: #000000;
+  --color-zinc-300: #d4d4d8;
+  --color-zinc-400: #a1a1aa;
+  --color-zinc-500: #71717a;
+  --color-zinc-700: #3f3f46;
+  color: #fff;
+}
+h1, h2, h3 {
+  font-family: var(--font-display);
+  letter-spacing: 0.04em;
+  font-weight: 400 !important;
+  text-transform: uppercase;
+}
+h2 { font-size: clamp(2rem, 5vw, 3rem) !important; line-height: 1; }
+h2 { /* red brush underline under page titles (background, so it works in flex headings) */
+  background: linear-gradient(100deg, transparent 4px, var(--color-manga-red) 4px, var(--color-manga-red) calc(100% - 4px), transparent calc(100% - 4px)) no-repeat 0 100% / 3.5em 6px;
+  padding-bottom: 14px;
+}
+.screentone, body {
+  background-color: var(--background);
+  background-image: radial-gradient(rgba(17,17,17,0.13) 1px, transparent 1.3px);
+  background-size: 7px 7px;
+}
+.manga-panel {
+  border: 3px solid var(--color-ink) !important;
+  border-radius: 4px !important;
+  box-shadow: 6px 6px 0 var(--color-ink);
+  backdrop-filter: none !important;
+}
+.manga-panel:hover { box-shadow: 8px 8px 0 var(--color-ink); }
+.manga-btn {
+  border: 2px solid var(--color-ink);
+  box-shadow: 3px 3px 0 var(--color-ink);
+  font-family: var(--font-display);
+  font-size: 1.05rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.manga-btn:hover { transform: translate(-1px, -1px); box-shadow: 4px 4px 0 var(--color-ink); }
+.manga-btn:active { transform: translate(3px, 3px); box-shadow: 0 0 0 var(--color-ink); }
+.manga-btn-flat, .manga-btn-flat:hover, .manga-btn-flat:active { border-color: transparent; box-shadow: none; transform: none; }
+.manga-logo {
+  font-family: var(--font-display);
+  font-size: 2.6rem; line-height: 0.9; letter-spacing: 0.05em; text-transform: uppercase;
+  color: inherit;
+}
+.manga-logo span {
+  display: inline-block; background: var(--color-manga-red); color: #fff;
+  padding: 0 0.25em; transform: rotate(-3deg); border: 3px solid currentColor;
+}
+.ink-panel .manga-logo span { border-color: #fff; }
+.speed-lines { /* focus lines burst behind the login card */
+  background: repeating-conic-gradient(from 0deg at 50% 50%, rgba(17,17,17,0.85) 0deg 1.2deg, transparent 1.2deg 6deg);
+  -webkit-mask: radial-gradient(circle at 50% 50%, transparent 22%, #000 70%);
+          mask: radial-gradient(circle at 50% 50%, transparent 22%, #000 70%);
+}
+.btn-gradient { background: var(--color-manga-red) !important; color: #fff !important; }
+.stats-dot-bg {
+  background-image: radial-gradient(rgba(17,17,17,0.9) 1.4px, transparent 1.6px);
+  background-size: 8px 8px; opacity: 0.18;
+}
+.custom-scrollbar { scrollbar-color: rgba(17,17,17,0.5) transparent; }
+.custom-scrollbar::-webkit-scrollbar-thumb { background: rgba(17,17,17,0.35); }

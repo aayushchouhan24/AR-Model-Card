@@ -30,9 +30,9 @@ export default function ARViewer() {
 
   if (error || experiences.length === 0) {
     return (
-      <div className="fixed inset-0 flex items-center justify-center bg-[#0b0b0d]">
+      <div className="fixed inset-0 flex items-center justify-center bg-card">
         <div className="text-center">
-          <div className="w-20 h-20 mx-auto mb-6 bg-[#121217] rounded-2xl flex items-center justify-center border border-white/5">
+          <div className="w-20 h-20 mx-auto mb-6 bg-card rounded-2xl flex items-center justify-center border border-white/5">
             <Box className="w-10 h-10 text-zinc-600" />
           </div>
           <h2 className="text-xl font-semibold text-white mb-2">

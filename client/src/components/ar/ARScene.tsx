@@ -329,7 +329,7 @@ export default function ARScene({ experiences }: ARSceneProps) {
   const isAnyTargetVisible = Array.from(trackedTargets.values()).some((t) => t.isVisible);
 
   return (
-    <>
+    <div className="ink-panel">
       <div ref={containerRef} className="ar-container" />
       
       <AnimatePresence>
@@ -368,6 +368,6 @@ export default function ARScene({ experiences }: ARSceneProps) {
           </motion.div>
         )}
       </AnimatePresence>
-    </>
+    </div>
   );
 }

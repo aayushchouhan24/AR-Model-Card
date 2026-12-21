@@ -115,7 +115,7 @@ export default function LivePreview({
   }, [targetImage, fallbackTargetUrl]);
 
   return (
-    <div className="w-full h-full relative cursor-grab active:cursor-grabbing">
+    <div className="ink-panel w-full h-full relative cursor-grab active:cursor-grabbing bg-[#111]">
       <Canvas camera={{ position: [0, 0, 2], fov: 45 }}>
         <ambientLight intensity={0.5} />
         <directionalLight position={[5, 10, 7]} intensity={1.2} castShadow />

@@ -67,7 +67,7 @@ export default function DashboardPage() {
       </div>
 
       {/* Stats */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4 md:gap-6 mb-8 md:mb-10 shrink-0">
+      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4 md:gap-6 mb-8 md:mb-10 shrink-0">
         <StatsCard
           label="Total Experiences"
           value={stats?.totalExperiences ?? experiences.length}
@@ -86,7 +86,7 @@ export default function DashboardPage() {
       </div>
 
       {/* Experience grid wrapped in large rounded panel */}
-      <div className="bg-[#0C0C11] border border-white/5 rounded-2xl p-4 md:p-6 flex flex-col flex-1 min-h-0">
+      <div className="bg-card manga-panel border border-white/5 rounded-2xl p-4 md:p-6 flex flex-col flex-1 min-h-0">
         <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-4 mb-6 shrink-0">
           <h3 className="text-xl font-semibold text-white">Your Experiences</h3>
           <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
@@ -95,7 +95,7 @@ export default function DashboardPage() {
               <input
                 type="text"
                 placeholder="Search experiences..."
-                className="bg-[#0B0B0F] border border-white/8 rounded-xl pl-10 pr-4 py-3 text-sm text-white focus:outline-none focus:ring-2 focus:ring-[#9ca3af] w-full sm:w-72 placeholder:text-zinc-500 shadow-sm"
+                className="bg-card border border-white/8 rounded-xl pl-10 pr-4 py-3 text-sm text-white focus:outline-none focus:ring-2 focus:ring-manga-red w-full sm:w-72 placeholder:text-zinc-500 shadow-sm"
               />
             </div>
             <Button variant="outline" className="border-white/10 text-zinc-300 hover:bg-white/5 hover:text-white gap-2 bg-transparent justify-center">
@@ -141,7 +141,7 @@ export default function DashboardPage() {
                     <Button variant="outline" size="icon" className="w-8 h-8 rounded bg-transparent border-white/5 text-zinc-400 hover:bg-white/5 hover:text-white">
                       <ChevronLeft className="w-4 h-4" />
                     </Button>
-                    <Button variant="outline" size="icon" className="w-8 h-8 rounded bg-[#2f2f32] border-white/10 text-white">
+                    <Button variant="outline" size="icon" className="w-8 h-8 rounded bg-zinc-800 border-white/10 text-white">
                       1
                     </Button>
                     <Button variant="outline" size="icon" className="w-8 h-8 rounded bg-transparent border-white/5 text-zinc-400 hover:bg-white/5 hover:text-white">

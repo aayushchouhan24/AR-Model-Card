@@ -138,7 +138,7 @@ export default function EditExperiencePage() {
       <motion.div initial={{ opacity: 0, y: 15 }} animate={{ opacity: 1, y: 0 }} className="flex flex-col h-full overflow-hidden">
         
         {/* Header */}
-        <div className="flex items-center justify-between border-b border-white/5 pb-6 shrink-0 mb-8">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b-3 border-ink pb-6 shrink-0 mb-8">
           <div>
             <h2 className="text-3xl font-extrabold tracking-tight text-white flex items-center gap-2">
               <Sparkles className="w-8 h-8 text-primary" />
@@ -161,7 +161,7 @@ export default function EditExperiencePage() {
           <form id="edit-form" onSubmit={handleSubmit} className="grid grid-cols-1 lg:grid-cols-[1fr_400px] gap-8">
             <div className="space-y-8">
               {/* Card 1: Details */}
-              <Card className="bg-[#121217] border-white/5 rounded-2xl overflow-hidden shadow-sm">
+              <Card className="bg-card border-white/5 rounded-2xl overflow-hidden shadow-sm">
                 <CardHeader className="p-6 border-b border-white/5">
                   <CardTitle className="text-lg font-bold text-white flex items-center gap-2">
                     <Settings className="w-5 h-5 text-primary" />
@@ -185,7 +185,7 @@ export default function EditExperiencePage() {
               </Card>
 
               {/* Card 2: Uploads */}
-              <Card className="bg-[#121217] border-white/5 rounded-2xl overflow-hidden shadow-sm">
+              <Card className="bg-card border-white/5 rounded-2xl overflow-hidden shadow-sm">
                 <CardHeader className="p-6 border-b border-white/5">
                   <CardTitle className="text-lg font-bold text-white flex items-center gap-2">
                     <Image className="w-5 h-5 text-primary" />
@@ -243,7 +243,7 @@ export default function EditExperiencePage() {
               )}
 
               {/* Card 4: Spatial Transforms */}
-              <Card className="bg-[#121217] border-white/5 rounded-2xl overflow-hidden shadow-sm">
+              <Card className="bg-card border-white/5 rounded-2xl overflow-hidden shadow-sm">
                 <CardHeader className="p-6 border-b border-white/5">
                   <CardTitle className="text-lg font-bold text-white flex items-center gap-2">
                     <Move className="w-5 h-5 text-primary" />
@@ -329,7 +329,7 @@ export default function EditExperiencePage() {
 
               {/* Preferences Switches */}
               <div className="flex flex-col sm:flex-row gap-6">
-                <Card className="flex-1 bg-[#121217] border-white/5 rounded-2xl">
+                <Card className="flex-1 bg-card border-white/5 rounded-2xl">
                   <CardContent className="p-6 flex items-center justify-between">
                     <div className="space-y-1">
                       <Label htmlFor="loop" className="text-white font-medium">Loop Animations</Label>
@@ -339,7 +339,7 @@ export default function EditExperiencePage() {
                   </CardContent>
                 </Card>
 
-                <Card className="flex-1 bg-[#121217] border-white/5 rounded-2xl">
+                <Card className="flex-1 bg-card border-white/5 rounded-2xl">
                   <CardContent className="p-6 flex items-center justify-between">
                     <div className="space-y-1">
                       <Label htmlFor="published" className="text-white font-medium">Publish Instantly</Label>
@@ -353,7 +353,7 @@ export default function EditExperiencePage() {
 
             <div className="space-y-6">
               <div className="sticky top-0 space-y-6">
-                <Card className="bg-[#121217] border-white/5 rounded-2xl overflow-hidden shadow-sm">
+                <Card className="bg-card border-white/5 rounded-2xl overflow-hidden shadow-sm">
                   <CardHeader className="p-4 border-b border-white/5 flex flex-row items-center justify-between">
                     <CardTitle className="text-sm font-bold text-white">Live Preview</CardTitle>
                     <div className="flex items-center gap-1.5 px-2 py-1 rounded border border-white/8 bg-white/5 text-white text-[10px] font-bold tracking-wider uppercase">
@@ -387,7 +387,7 @@ export default function EditExperiencePage() {
                       id="animation"
                       value={defaultAnimation}
                       onChange={(e) => setDefaultAnimation(e.target.value)}
-                      className="w-full px-4 py-3 rounded-xl border border-white/10 bg-[#121217] text-white text-sm focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-primary shadow-sm"
+                      className="w-full px-4 py-3 rounded-xl border border-white/10 bg-card text-white text-sm focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-primary shadow-sm"
                     >
                       {animationNames.map((name) => (
                         <option key={name} value={name}>

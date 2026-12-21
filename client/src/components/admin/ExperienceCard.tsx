@@ -26,11 +26,11 @@ export default function ExperienceCard({ experience, onDelete, onTogglePublish }
       className="relative group"
     >
       <div className="experience-inner p-1">
-        <Card className="flex flex-col sm:flex-row overflow-hidden border border-white/5 bg-transparent relative z-10 transition-all duration-300 rounded-2xl">
+        <Card className="flex flex-col lg:flex-row overflow-hidden bg-card relative z-10 transition-all duration-300">
         {/* Thumbnail View (Left) */}
-        <div className="w-full sm:w-[320px] md:w-[360px] shrink-0">
+        <div className="w-full lg:w-[320px] xl:w-[360px] shrink-0 border-b-3 lg:border-b-0 lg:border-r-3 border-ink">
           {experience.thumbnailUrl ? (
-            <div className="w-full h-56 sm:h-full md:h-60 overflow-hidden rounded-l-2xl bg-zinc-900">
+            <div className="w-full h-48 lg:h-full overflow-hidden bg-zinc-900">
               <img
                 src={experience.thumbnailUrl}
                 alt={experience.name}
@@ -38,7 +38,7 @@ export default function ExperienceCard({ experience, onDelete, onTogglePublish }
               />
             </div>
           ) : (
-            <div className="w-full h-56 sm:h-full md:h-60 flex items-center justify-center text-white/20 bg-zinc-900 rounded-l-2xl">
+            <div className="w-full h-48 lg:h-full flex items-center justify-center text-white/20 bg-zinc-900">
               <ImageIcon className="w-12 h-12" />
             </div>
           )}

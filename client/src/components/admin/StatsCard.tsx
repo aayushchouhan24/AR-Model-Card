@@ -13,19 +13,19 @@ interface StatsCardProps {
 export default function StatsCard({ label, value, icon, subtext }: StatsCardProps) {
   // Map standard emojis to glowing Lucide icons & color schemes
   let IconComponent: LucideIcon = Target;
-  let iconColor = "text-zinc-300 bg-[#111115] border-white/5";
+  let iconColor = "text-zinc-300 bg-card border-white/5";
 
   if (icon === '🎯') {
     IconComponent = Box;
-    iconColor = "text-zinc-300 bg-[#111115] border-white/5";
+    iconColor = "text-zinc-300 bg-card border-white/5";
     subtext = subtext || "Published experiences";
   } else if (icon === '📱' || icon === 'scan') {
     IconComponent = Target;
-    iconColor = "text-zinc-300 bg-[#111115] border-white/5";
+    iconColor = "text-zinc-300 bg-card border-white/5";
     subtext = subtext || "All time detections";
   } else if (icon === '⏱️' || icon === 'time') {
     IconComponent = Clock;
-    iconColor = "text-zinc-300 bg-[#111115] border-white/5";
+    iconColor = "text-zinc-300 bg-card border-white/5";
     subtext = subtext || "Average across all experiences";
   }
 
@@ -36,7 +36,7 @@ export default function StatsCard({ label, value, icon, subtext }: StatsCardProp
       whileHover={{ y: -4, transition: { duration: 0.2 } }}
       className="relative group h-full"
     >
-      <Card className="overflow-hidden border border-white/5 bg-[#13131A] relative z-10 hover:border-white/10 transition-all duration-300 h-full p-8">
+      <Card className="overflow-hidden border border-white/5 bg-card relative z-10 hover:border-white/10 transition-all duration-300 h-full p-8">
         {/* Dotted overlay on the right */}
         <div className="absolute right-6 top-6 bottom-6 w-36 pointer-events-none stats-dot-bg rounded-xl" />
         

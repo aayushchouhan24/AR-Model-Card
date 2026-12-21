@@ -29,7 +29,7 @@ export default function LoginPage() {
   return (
     <div className="min-h-screen flex items-center justify-center bg-background p-4 relative overflow-hidden">
       {/* Ambient glow */}
-      <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[500px] h-[500px] bg-primary/10 rounded-full blur-[100px] pointer-events-none" />
+      <div className="speed-lines absolute inset-0 pointer-events-none" />
 
       <motion.div
         initial={{ opacity: 0, y: 30 }}
@@ -39,7 +39,7 @@ export default function LoginPage() {
       >
         <Card className="border-border/50 bg-card/80 backdrop-blur-xl shadow-2xl">
           <CardHeader className="text-center space-y-2 pb-6">
-            <CardTitle className="text-3xl font-bold tracking-tight">AR Studio</CardTitle>
+            <CardTitle className="manga-logo text-4xl">AR <span>Studio</span></CardTitle>
             <CardDescription className="text-muted-foreground">
               Sign in to manage your AR experiences
             </CardDescription>
