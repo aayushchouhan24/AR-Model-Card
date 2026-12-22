@@ -20,11 +20,21 @@ export function gltfLoader() {
  * Normalises a loaded model so it does not matter what units it was authored in:
  * largest side = 1 (one target width), centred on X/Z, standing on y = 0.
  * Legacy experiences (fit undefined/'raw') keep the file's own size.
+ * Pass the clip that will play: some rigs' rest pose is a different size from their animated pose
+ * (the demo robot's is ~300x larger), so measure the pose people will actually see.
  */
-export function normalizeModel(root: THREE.Object3D, fit: Experience['fit']): THREE.Group {
+export function normalizeModel(root: THREE.Object3D, fit: Experience['fit'], clip?: THREE.AnimationClip): THREE.Group {
   const norm = new THREE.Group();
   norm.add(root);
   if (fit !== 'auto') return norm;
+  if (clip) {
+    const mixer = new THREE.AnimationMixer(root);
+    mixer.clipAction(clip).play();
+    mixer.update(0);
+    mixer.stopAllAction();
+    mixer.uncacheRoot(root);
+  }
+  root.updateMatrixWorld(true);
   const box = new THREE.Box3().setFromObject(root);
   const size = box.getSize(new THREE.Vector3());
   const max = Math.max(size.x, size.y, size.z);

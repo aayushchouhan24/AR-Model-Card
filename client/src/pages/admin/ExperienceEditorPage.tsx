@@ -1,7 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import toast from 'react-hot-toast';
-import { Loader2, Sparkles, Image as ImageIcon, Move, Settings } from 'lucide-react';
+import { Loader2, Sparkles, Image as ImageIcon, Move, Settings, RotateCcw } from 'lucide-react';
 import type { Experience, ExperiencePayload, Transform, UploadedFiles } from '@shared/types';
 import { checkFileSize, limitsOf } from '@shared/plans';
 import { createExperience, getMyExperience, updateExperience } from '../../api/experiences.api';
@@ -38,7 +38,8 @@ function TransformSlider({ label, value, onChange, min, max, step, unit = '' }: 
 export default function ExperienceEditorPage() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
-  const limits = useAuthStore((s) => s.me?.limits ?? limitsOf({ role: 'user' }));
+  // select the stored object; a fallback built inside the selector is new each render and loops forever
+  const limits = useAuthStore((s) => s.me?.limits) ?? limitsOf({ role: 'user' });
 
   const [existing, setExisting] = useState<Experience | null>(null);
   const [loading, setLoading] = useState(!!id);
@@ -57,12 +58,18 @@ export default function ExperienceEditorPage() {
   useEffect(() => {
     if (!id) return;
     getMyExperience(id).then((e) => {
-      setExisting(e); setName(e.name);
-      setT({ scale: e.scale, rotationX: e.rotationX, rotationY: e.rotationY, rotationZ: e.rotationZ, positionX: e.positionX, positionY: e.positionY, positionZ: e.positionZ });
-      setDefaultAnimation(e.defaultAnimation); setLoopAnimation(e.loopAnimation); setPublished(e.published);
+      setExisting(e); reset(e);
     }, (err) => { toast.error(apiError(err, 'Could not load experience')); navigate('/dashboard'); })
       .finally(() => setLoading(false));
   }, [id, navigate]);
+
+  /** Back to the saved experience (edit) or a blank form (create). */
+  function reset(e: Experience | null = existing) {
+    setTargetImage(null); setModelFile(null); setAnimationNames([]);
+    setName(e?.name ?? '');
+    setT(e ? { scale: e.scale, rotationX: e.rotationX, rotationY: e.rotationY, rotationZ: e.rotationZ, positionX: e.positionX, positionY: e.positionY, positionZ: e.positionZ } : ZERO);
+    setDefaultAnimation(e?.defaultAnimation ?? ''); setLoopAnimation(e?.loopAnimation ?? true); setPublished(e?.published ?? true);
+  }
 
   async function pickModel(file: File) {
     setModelFile(file);
@@ -127,26 +134,19 @@ export default function ExperienceEditorPage() {
 
   const busy = step !== null;
   return (
-    <AdminLayout noScroll>
-      <div className="flex flex-col h-full overflow-hidden">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b-3 border-ink pb-6 shrink-0 mb-8">
+    <AdminLayout>
+      <div>
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b-3 border-ink pb-6 mb-8">
           <div>
             <h2 className="text-3xl font-extrabold tracking-tight text-white flex items-center gap-2">
               <Sparkles className="w-8 h-8 text-primary" /> {id ? 'Edit Experience' : 'Create Experience'}
             </h2>
             <p className="text-zinc-400 text-sm mt-1.5">{id ? `Change ${existing?.name ?? 'this experience'}.` : 'A target image, an animated GLB, and where the model sits on the image.'}</p>
           </div>
-          <div className="flex items-center gap-3">
-            <Button type="button" variant="ghost" onClick={() => navigate(id ? `/dashboard/x/${id}` : '/dashboard')}>Cancel</Button>
-            <Button type="submit" form="editor" disabled={busy} className="gap-2 px-6 btn-red">
-              {busy && <Loader2 className="w-4 h-4 animate-spin" />}
-              {busy ? step : id ? 'Save Changes' : 'Create Experience'}
-            </Button>
-          </div>
         </div>
 
-        <div className="flex-1 overflow-y-auto min-h-0 pr-2 custom-scrollbar">
-          <form id="editor" onSubmit={submit} className="grid grid-cols-1 lg:grid-cols-[1fr_400px] gap-8">
+        <div>
+          <form id="editor" onSubmit={submit} className="grid grid-cols-1 lg:grid-cols-[1fr_400px] gap-8 pb-24">
             <div className="space-y-8">
               <Card>
                 <CardHeader className="p-6"><CardTitle className="text-lg font-bold flex items-center gap-2"><Settings className="w-5 h-5 text-primary" /> Details</CardTitle></CardHeader>
@@ -210,7 +210,7 @@ export default function ExperienceEditorPage() {
             </div>
 
             <div className="space-y-6">
-              <div className="sticky top-0 space-y-6">
+              <div className="lg:sticky lg:top-4 space-y-6">
                 <Card className="overflow-hidden">
                   <CardHeader className="p-4"><CardTitle className="text-sm font-bold">Live preview</CardTitle></CardHeader>
                   <CardContent className="ink-panel p-0 aspect-square max-h-[50vh] min-h-[300px] relative overflow-hidden">
@@ -230,6 +230,17 @@ export default function ExperienceEditorPage() {
             </div>
           </form>
         </div>
+      </div>
+
+      {/* actions float bottom-right, above the mobile nav bar */}
+      <div className="fixed bottom-20 md:bottom-6 right-4 md:right-8 z-40 flex items-center gap-3">
+        <Button type="button" variant="outline" onClick={() => reset()} disabled={busy} className="gap-2 bg-[#fff]">
+          <RotateCcw className="w-4 h-4" /> Reset
+        </Button>
+        <Button type="submit" form="editor" disabled={busy} className="gap-2 px-6 btn-red">
+          {busy && <Loader2 className="w-4 h-4 animate-spin" />}
+          {busy ? step : id ? 'Save Changes' : 'Create Experience'}
+        </Button>
       </div>
     </AdminLayout>
   );

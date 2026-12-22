@@ -44,7 +44,7 @@ export default function AdminLayout({ children, noScroll = false }: AdminLayoutP
                 className={`group flex items-center gap-3 px-4 py-2.5 pixel-label text-xs transition-all duration-200
                   ${isActive
                         ? 'bg-[#fff] text-[#1d2142] shadow-[0_0_0_3px_#1d2142]'
-                        : 'text-zinc-400 hover:bg-white/5 hover:text-white'
+                        : 'text-white hover:bg-white/15'
                       }`}
               >
                 <span className={`w-9 h-9 rounded-lg flex items-center justify-center shrink-0 transition-colors ${isActive ? 'text-[#e5383b]' : 'text-white'}`}>
@@ -72,15 +72,15 @@ export default function AdminLayout({ children, noScroll = false }: AdminLayoutP
             </div>
             <div className="flex-1 min-w-0">
               <div className="text-sm font-semibold text-white truncate">{user?.name || user?.email || 'Account'}</div>
-              <div className="text-xs text-zinc-500 truncate">{user?.role === 'admin' ? 'Admin · unlimited' : 'Free plan'}</div>
+              <div className="text-xs text-white/75 truncate">{user?.role === 'admin' ? 'Admin · unlimited' : 'Free plan'}</div>
             </div>
-            <ChevronDown className="w-4 h-4 text-zinc-500 shrink-0" />
+            <ChevronDown className="w-4 h-4 text-white/75 shrink-0" />
           </div>
         </div>
       </aside>
 
       {/* Main Content */}
-      <main className={`flex-1 relative z-10 bg-transparent flex flex-col mb-16 md:mb-0 ${noScroll ? 'overflow-hidden' : 'overflow-y-auto'}`}>
+      <main className={`flex-1 relative z-10 bg-transparent flex flex-col mb-16 md:mb-0 custom-scrollbar ${noScroll ? 'overflow-hidden' : 'overflow-y-auto'}`}>
         <div className={`p-4 md:p-8 ${noScroll ? 'h-full flex flex-col overflow-hidden' : 'space-y-4 md:space-y-8'}`}>{children}</div>
       </main>
 
@@ -96,7 +96,7 @@ export default function AdminLayout({ children, noScroll = false }: AdminLayoutP
             </Link>
           );
         })}
-        <button onClick={handleLogout} className="flex flex-col items-center justify-center w-16 h-full text-zinc-500 hover:text-white transition-colors">
+        <button onClick={handleLogout} className="flex flex-col items-center justify-center w-16 h-full text-white transition-colors">
           <LogOut className="w-5 h-5 mb-1" />
           <span className="text-[10px] font-medium">Logout</span>
         </button>

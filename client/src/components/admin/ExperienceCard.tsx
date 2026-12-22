@@ -17,9 +17,9 @@ export default function ExperienceCard({ experience: e, onDelete }: ExperienceCa
       <Card className="flex flex-col lg:flex-row overflow-hidden relative">
         <Link to={`/dashboard/x/${e._id}`} className="w-full lg:w-[300px] shrink-0 border-b-3 lg:border-b-0 lg:border-r-3 border-ink relative block">
           {e.thumbnailUrl || e.targetImageUrl ? (
-            <img src={e.thumbnailUrl || `${e.targetImageUrl}?tr=h-320`} alt={e.name} className="w-full h-48 lg:h-full object-cover bg-zinc-900" />
+            <img src={e.thumbnailUrl || `${e.targetImageUrl}?tr=h-320`} alt={e.name} className="w-full h-48 lg:h-44 object-cover bg-zinc-900" />
           ) : (
-            <div className="w-full h-48 lg:h-full flex items-center justify-center text-white/20 bg-zinc-900"><ImageIcon className="w-12 h-12" /></div>
+            <div className="w-full h-48 lg:h-44 flex items-center justify-center text-white/20 bg-zinc-900"><ImageIcon className="w-12 h-12" /></div>
           )}
           <Badge className="absolute top-3 right-3">{e.published ? 'Published' : 'Draft'}</Badge>
         </Link>

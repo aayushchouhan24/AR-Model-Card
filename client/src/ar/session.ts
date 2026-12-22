@@ -163,7 +163,8 @@ export class ARSession {
       const gltf = await gltfLoader().loadAsync(slot.experience.modelFileUrl);
       if (this.stopped) return;
       const placed = new THREE.Group();
-      placed.add(normalizeModel(gltf.scene, slot.experience.fit));
+      const clip = gltf.animations.find((a) => a.name === slot.experience.defaultAnimation) ?? gltf.animations[0];
+      placed.add(normalizeModel(gltf.scene, slot.experience.fit, clip));
       applyPlacement(placed, slot.experience);
       placed.traverse((o) => {
         const mesh = o as THREE.Mesh;

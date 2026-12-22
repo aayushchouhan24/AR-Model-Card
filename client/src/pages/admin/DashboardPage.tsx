@@ -49,7 +49,7 @@ export default function DashboardPage() {
   const shown = (list ?? []).filter((e) => e.name.toLowerCase().includes(search.trim().toLowerCase()));
 
   return (
-    <AdminLayout noScroll>
+    <AdminLayout>
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-8 shrink-0">
         <div>
           <h2 className="text-3xl font-bold tracking-tight">Dashboard</h2>
@@ -75,13 +75,13 @@ export default function DashboardPage() {
         </p>
       </div>
 
-      <div className="bg-card manga-panel rounded-2xl p-4 md:p-6 flex flex-col flex-1 min-h-0">
+      <div className="bg-card manga-panel rounded-2xl p-4 md:p-6">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6 shrink-0">
           <h3 className="text-xl font-semibold">Your experiences</h3>
           <input type="search" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search by name" aria-label="Search experiences"
             className="bg-card border-2 border-ink rounded px-4 py-2.5 text-sm w-full sm:w-72" />
         </div>
-        <div className="flex-1 overflow-y-auto min-h-0 pr-2 custom-scrollbar">
+        <div>
           {list === null ? (
             <div className="flex justify-center py-20"><div className="animate-spin rounded-full h-8 w-8 border-b-2 border-zinc-500" /></div>
           ) : !list.length ? (

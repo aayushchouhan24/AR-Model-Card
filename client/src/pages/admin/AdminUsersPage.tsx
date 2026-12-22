@@ -72,11 +72,11 @@ function UserCard({ u, self, onSaved, onDelete }: { u: AdminUser; self: boolean;
             {(['free', 'pro', 'unlimited'] as const).map((p) => <option key={p} value={p}>{p}</option>)}
           </select></label>
         <label className="space-y-1"><span className="pixel-label text-[10px]">Max experiences</span>
-          <input type="number" min={0} value={exp} placeholder={String(PLANS[plan].experiences)} onChange={(e) => setExp(e.target.value)} disabled={role === 'admin'} className={field} /></label>
+          <input type="number" min={0} value={exp} placeholder={cap(PLANS[plan].experiences, 500)} onChange={(e) => setExp(e.target.value)} disabled={role === 'admin'} className={field} /></label>
         <label className="space-y-1"><span className="pixel-label text-[10px]">Scans / month</span>
-          <input type="number" min={0} value={scans} placeholder={String(PLANS[plan].scansPerMonth)} onChange={(e) => setScans(e.target.value)} disabled={role === 'admin'} className={field} /></label>
+          <input type="number" min={0} value={scans} placeholder={cap(PLANS[plan].scansPerMonth, 1e9)} onChange={(e) => setScans(e.target.value)} disabled={role === 'admin'} className={field} /></label>
         <label className="space-y-1"><span className="pixel-label text-[10px]">Bandwidth MB / month</span>
-          <input type="number" min={0} value={bw} placeholder={String(Math.round(PLANS[plan].bandwidthPerMonth / MB))} onChange={(e) => setBw(e.target.value)} disabled={role === 'admin'} className={field} /></label>
+          <input type="number" min={0} value={bw} placeholder={cap(Math.round(PLANS[plan].bandwidthPerMonth / MB), 1e9)} onChange={(e) => setBw(e.target.value)} disabled={role === 'admin'} className={field} /></label>
         <div className="flex items-center gap-2 pb-2">
           <Switch id={`ban-${u.id}`} checked={banned} disabled={self} onCheckedChange={setBanned} />
           <Label htmlFor={`ban-${u.id}`}>Banned</Label>
@@ -110,6 +110,9 @@ function UserCard({ u, self, onSaved, onDelete }: { u: AdminUser; self: boolean;
 }
 
 /** /dashboard/admin: every account, with role, plan, limits and bans. */
+// unlimited plan values are huge sentinels; show them as a word, not a 9-digit number
+const cap = (n: number, unlimitedAt: number) => (n >= unlimitedAt ? 'unlimited' : String(n));
+
 export default function AdminUsersPage() {
   const me = useAuthStore((s) => s.user);
   const [users, setUsers] = useState<AdminUser[] | null>(null);

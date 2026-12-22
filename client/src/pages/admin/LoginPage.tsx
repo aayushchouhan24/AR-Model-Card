@@ -1,5 +1,6 @@
 import { useState, type CSSProperties, type FormEvent } from 'react';
 import { Pixel } from '../../components/retro';
+import { PLANS } from '@shared/plans';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import { Loader2 } from 'lucide-react';
@@ -45,7 +46,7 @@ export default function LoginPage({ mode }: { mode: 'login' | 'signup' }) {
         <Card className="bg-[#fbfaf5] text-[#1d2142]">
           <CardHeader className="text-center space-y-2 pb-6">
             <CardTitle className="manga-logo text-3xl"><Link to="/">AR <span>Studio</span></Link></CardTitle>
-            <CardDescription>{isSignup ? 'Create a free account: 3 AR experiences, no card needed.' : 'Sign in to manage your AR experiences.'}</CardDescription>
+            <CardDescription>{isSignup ? `Free account: ${PLANS.free.experiences} AR experience, ${PLANS.free.scansPerMonth} scans a month. No card needed.` : 'Sign in to manage your AR experiences.'}</CardDescription>
           </CardHeader>
           <CardContent>
             <form onSubmit={submit} className="space-y-5">

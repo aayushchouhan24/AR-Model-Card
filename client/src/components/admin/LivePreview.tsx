@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState, Suspense } from 'react';
 import { Canvas } from '@react-three/fiber';
 import { OrbitControls, Environment, useGLTF, useAnimations } from '@react-three/drei';
 import * as THREE from 'three';
+import { clone as cloneSkinned } from 'three/examples/jsm/utils/SkeletonUtils.js';
 import type { Experience } from '@shared/types';
 import { DRACO_PATH, normalizeModel } from '../../ar/model';
 
@@ -17,9 +18,14 @@ interface ModelProps {
 
 function Model({ url, scale, rotation, position, animation, loop, fit }: ModelProps) {
   const { scene, animations } = useGLTF(url, DRACO_PATH);
-  // same normalisation as the AR viewer, so the preview matches what scanners see
-  const fitted = useMemo(() => normalizeModel(scene, fit), [scene, fit]);
-  const { actions } = useAnimations(animations, scene);
+  // Clone per memo run: normalizeModel reparents its root, and reparenting the cached scene lets a
+  // second (StrictMode) run steal it from the group on screen. Same normalisation as the AR viewer.
+  const { root, fitted } = useMemo(() => {
+    const root = cloneSkinned(scene);
+    const clip = animations.find((a) => a.name === animation) ?? animations[0];
+    return { root, fitted: normalizeModel(root, fit, clip) };
+  }, [scene, fit, animations, animation]);
+  const { actions } = useAnimations(animations, root);
 
   useEffect(() => {
     if (animation && actions[animation]) {

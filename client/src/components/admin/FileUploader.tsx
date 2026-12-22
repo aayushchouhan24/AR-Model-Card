@@ -13,12 +13,12 @@ interface FileUploaderProps {
 export default function FileUploader({ accept, onFileSelect, currentFile, previewUrl, id }: FileUploaderProps) {
   const [preview, setPreview] = useState<string | null>(previewUrl || null);
   useEffect(() => {
-    if (!currentFile) return;
+    if (!currentFile) return setPreview(previewUrl || null); // cleared (form reset): back to the saved file
     if (!currentFile.type.startsWith('image/')) return setPreview(null);
     const url = URL.createObjectURL(currentFile);
     setPreview(url);
     return () => URL.revokeObjectURL(url);
-  }, [currentFile]);
+  }, [currentFile, previewUrl]);
 
   const onDrop = useCallback(
     (acceptedFiles: File[]) => {
