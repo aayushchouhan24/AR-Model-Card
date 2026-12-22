@@ -6,7 +6,8 @@ const get = async <T,>(url: string) => (await apiClient.get<ApiResponse<T>>(url)
 /* ── Public ── */
 export const getShowcase = () => get<Experience[]>('/public/showcase');
 export const getPublicExperience = (slug: string) => get<Experience>(`/public/experiences/${encodeURIComponent(slug)}`);
-export const getScanPack = (ownerId: string) => get<ScanPack>(`/public/scan/${encodeURIComponent(ownerId)}`);
+/** No ownerId = the universal scanner (every owner's newest published experiences). */
+export const getScanPack = (ownerId?: string) => get<ScanPack>(ownerId ? `/public/scan/${encodeURIComponent(ownerId)}` : '/public/scan');
 
 /** Fire-and-forget viewer analytics; survives page unload via sendBeacon. */
 export function trackEvent(slug: string, type: 'view' | 'detect', ms = 0) {

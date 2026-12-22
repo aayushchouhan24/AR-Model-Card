@@ -4,7 +4,6 @@ import type { Experience } from '@shared/types';
 import { getPublicExperience, trackEvent } from '../../api/experiences.api';
 import { apiError } from '../../api/client';
 import ARView from '../../components/ar/ARView';
-import TargetStrip from '../../components/ar/TargetStrip';
 import StatusScreen from '../../components/StatusScreen';
 
 /** /x/:slug — one experience, its own precompiled .mind (no in-browser compiling, one target to match). */
@@ -22,5 +21,5 @@ export default function ViewerPage() {
 
   if (missing) return <StatusScreen title={/limit/i.test(missing) ? 'Limit reached' : 'Not found'} text={missing} />;
   if (!exp) return <StatusScreen loading />;
-  return <ARView packUrl={exp.trackingFileUrl} targets={[exp]} footer={<TargetStrip experiences={[exp]} title="Point your camera at this image" />} />;
+  return <ARView packUrl={exp.trackingFileUrl} targets={[exp]} />;
 }

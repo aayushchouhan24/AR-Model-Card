@@ -3,18 +3,20 @@ import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment
 import type { Experience } from '@shared/types';
 import { PoseSmoother } from './smoothing';
 import { applyPlacement, gltfLoader, normalizeModel } from './model';
+import { TargetIntro, sampleImage, sampleModel } from './particles';
 
 /*
  * One AR run: camera + MindAR tracker + three.js scene. Plain class, so React re-renders can never
  * remount the tracker; the React side only calls start() once and stop() on unmount.
  */
 
-// Tracker tuning. MindAR defaults are warmup 5 / miss 5; warmup 1 (the old value) let one lucky
-// frame flash a false detection, and a too-short miss window drops the model on every blur.
-const TRACKER = { warmupTolerance: 4, missTolerance: 8, filterMinCF: 0.001, filterBeta: 1000 };
-const FADE_IN_MS = 220;
-const FADE_OUT_MS = 300;
-const HOLD_MS = 250; // keep the last pose this long after MindAR reports lost, before fading
+// Tracker tuning. MindAR defaults are warmup 5 / miss 5. Warmup 1 let one lucky frame flash a false
+// detection; a long miss window (8 was tried) keeps the model frozen at a stale pose while the card
+// moves away, which reads as the model floating beside the target.
+const TRACKER = { warmupTolerance: 3, missTolerance: 5, filterMinCF: 0.001, filterBeta: 1000 };
+const FADE_IN_MS = 180;
+const FADE_OUT_MS = 180;
+const HOLD_MS = 140; // keep the last pose this long after MindAR reports lost, before fading
 const MIN_DETECTION_MS = 400; // shorter "detections" are noise, not views
 
 export type SessionState = 'loading' | 'scanning' | 'tracking' | 'error';
@@ -23,6 +25,18 @@ export interface SessionCallbacks {
   onState(state: SessionState, info?: { error?: string; active?: Experience }): void;
   /** A target stayed tracked for `ms`. */
   onDetection?(experience: Experience, ms: number): void;
+  /**
+   * The model URL, asked for on first detection (models are never preloaded). Scan mode uses this to open
+   * the experience then, which is also when its owner is charged. Default: experience.modelFileUrl.
+   */
+  resolveModel?(experience: Experience): Promise<string>;
+  /**
+   * The camera feed changed size (phone rotated, virtual webcam switched). MindAR sizes its tracker and
+   * 3D camera once at start, so the session is stale: start a fresh one.
+   */
+  onRestart?(): void;
+  /** Something the viewer should see, e.g. an experience over its monthly limit. */
+  onNotice?(message: string): void;
 }
 
 interface Slot {
@@ -33,7 +47,13 @@ interface Slot {
   mixer?: THREE.AnimationMixer;
   clips: THREE.AnimationClip[];
   clipIndex: number;
-  materials: { m: THREE.Material; opacity: number; transparent: boolean }[];
+  model: 'idle' | 'loading' | 'ready' | 'failed';
+  placed?: THREE.Group;
+  /** wraps `placed`; scaled for the appear/disappear pop (opacity fades made models see-through) */
+  pop: THREE.Group;
+  intro?: TargetIntro;
+  /** mesh -> its own material, while the solid-colour stage shows */
+  originals?: Map<THREE.Mesh, THREE.Material | THREE.Material[]>;
   opacity: number;
   lastSeen: number;
   foundAt: number;
@@ -106,13 +126,19 @@ export class ARSession {
         display.matrixAutoUpdate = false;
         display.visible = false;
         mindar.scene.add(display);
-        const slot: Slot = { experience, anchor, display, smoother: new PoseSmoother(), clips: [], clipIndex: 0, materials: [], opacity: 0, lastSeen: 0, foundAt: 0 };
+        const slot: Slot = { experience, anchor, display, smoother: new PoseSmoother(), clips: [], clipIndex: 0, pop: new THREE.Group(), model: 'idle', opacity: 0, lastSeen: 0, foundAt: 0 };
         anchor.onTargetFound = () => {
           slot.foundAt = performance.now();
         };
         anchor.onTargetLost = () => this.flushDetection(slot);
         this.slots.push(slot);
-        this.loadModel(slot);
+        // the particle cloud needs only the (small) image; the model waits for a detection
+        const img = experience.thumbnailUrl || `${experience.targetImageUrl}?tr=w-256`;
+        sampleImage(img).then((sample) => {
+          if (this.stopped || slot.model === 'ready') return;
+          slot.intro = new TargetIntro(sample);
+          display.add(slot.intro.points);
+        }).catch(() => {}); // no intro: the model just fades in
       });
       if (this.debug) (window as any).__arDisplay = this.slots[0]?.display; // hook for the fake-webcam tracking harness
 
@@ -121,6 +147,7 @@ export class ARSession {
 
       this.container.addEventListener('pointerdown', this.onPointer);
       this.clock.start();
+      this.videoSize = this.currentVideoSize();
       mindar.renderer.setAnimationLoop(() => this.frame());
       this.setState('scanning');
     } catch (err) {
@@ -159,8 +186,10 @@ export class ARSession {
   }
 
   private async loadModel(slot: Slot) {
+    slot.model = 'loading';
     try {
-      const gltf = await gltfLoader().loadAsync(slot.experience.modelFileUrl);
+      const url = this.cb.resolveModel ? await this.cb.resolveModel(slot.experience) : slot.experience.modelFileUrl;
+      const gltf = await gltfLoader().loadAsync(url);
       if (this.stopped) return;
       const placed = new THREE.Group();
       const clip = gltf.animations.find((a) => a.name === slot.experience.defaultAnimation) ?? gltf.animations[0];
@@ -170,11 +199,10 @@ export class ARSession {
         const mesh = o as THREE.Mesh;
         if (!mesh.isMesh) return;
         mesh.frustumCulled = false; // skinned meshes cull on bind-pose bounds and pop in/out
-        for (const m of Array.isArray(mesh.material) ? mesh.material : [mesh.material]) {
-          slot.materials.push({ m, opacity: m.opacity, transparent: m.transparent });
-        }
       });
-      slot.display.add(placed);
+      slot.pop.add(placed);
+      slot.display.add(slot.pop);
+      slot.placed = placed;
       slot.clips = gltf.animations;
       if (gltf.animations.length) {
         slot.mixer = new THREE.AnimationMixer(gltf.scene);
@@ -182,19 +210,61 @@ export class ARSession {
         slot.clipIndex = i;
         slot.mixer.clipAction(gltf.animations[i]).setLoop(slot.experience.loopAnimation ? THREE.LoopRepeat : THREE.LoopOnce, Infinity).play();
       }
+      slot.mixer?.update(0);
+      if (slot.intro) {
+        slot.intro.morphTo(sampleModel(placed, slot.display));
+        this.setSolid(slot, true);
+        placed.visible = false;
+      }
+      slot.model = 'ready';
       this.applyOpacity(slot);
     } catch (err) {
+      slot.model = 'failed';
       console.error(`Model failed for ${slot.experience.name}:`, err);
+      const msg = (err as { response?: { data?: { message?: string } } })?.response?.data?.message;
+      this.cb.onNotice?.(msg || `Could not load the model for ${slot.experience.name}.`);
+      if (slot.intro) slot.intro.points.visible = false;
     }
   }
 
+  private solid = new THREE.MeshStandardMaterial({ color: 0xf2f0ea, roughness: 0.55, metalness: 0.05 });
+
+  /** Solid-colour stage of the intro: every mesh in one material, then back to its own. */
+  private setSolid(slot: Slot, on: boolean) {
+    if (!slot.placed) return;
+    if (on) {
+      slot.originals = new Map();
+      slot.placed.traverse((o) => {
+        const mesh = o as THREE.Mesh;
+        if (!mesh.isMesh) return;
+        slot.originals!.set(mesh, mesh.material);
+        mesh.material = this.solid;
+      });
+    } else if (slot.originals) {
+      slot.originals.forEach((m, mesh) => { mesh.material = m; });
+      slot.originals = undefined;
+    }
+  }
+
+  private videoSize = '';
+  private currentVideoSize() {
+    const v = this.mindar?.video as HTMLVideoElement | undefined;
+    return v ? `${v.videoWidth}x${v.videoHeight}` : '';
+  }
+
   private frame() {
+    if (this.currentVideoSize() !== this.videoSize) {
+      this.stop();
+      this.cb.onRestart?.();
+      return;
+    }
     const now = performance.now();
     const dt = Math.min(this.clock.getDelta() * 1000, 100);
     let active: Slot | null = null;
 
     for (const s of this.slots) {
       if (s.anchor.visible) {
+        if (s.model === 'idle') this.loadModel(s);
         s.lastSeen = now;
         s.smoother.update(s.anchor.group.matrix, dt);
         s.opacity = Math.min(1, s.opacity + dt / FADE_IN_MS);
@@ -208,6 +278,15 @@ export class ARSession {
         s.display.matrixWorldNeedsUpdate = true;
         this.applyOpacity(s);
         s.mixer?.update(dt / 1000);
+      }
+      if (s.intro && s.intro.phase !== 'done') {
+        const phase = s.intro.update(now, s.opacity, s.smoother.scale.x);
+        if (s.placed) s.placed.visible = phase === 'solid' || phase === 'done';
+        if (phase === 'done') {
+          this.setSolid(s, false);
+          s.display.remove(s.intro.points);
+          s.intro.dispose();
+        }
       }
       if (s.anchor.visible || s.opacity > 0.5) active = active ?? s;
     }
@@ -223,15 +302,9 @@ export class ARSession {
   private activeExp?: Experience;
 
   private applyOpacity(s: Slot) {
-    const fading = s.opacity < 1;
-    for (const { m, opacity, transparent } of s.materials) {
-      // only switch to transparent while fading: permanent transparency breaks depth sorting
-      if (m.transparent !== (fading || transparent)) {
-        m.transparent = fading || transparent;
-        m.needsUpdate = true;
-      }
-      m.opacity = opacity * s.opacity;
-    }
+    // scale pop with a slight overshoot; materials stay opaque so depth sorting never breaks
+    const t = s.opacity, back = 1.6;
+    s.pop.scale.setScalar(Math.max(0.001, 1 + (back + 1) * (t - 1) ** 3 + back * (t - 1) ** 2));
   }
 
   private handleTap(e: PointerEvent) {
@@ -287,6 +360,8 @@ export class ARSession {
         for (const mat of Array.isArray(mesh.material) ? mesh.material : [mesh.material]) mat.dispose();
       });
     });
+    this.slots.forEach((s) => s.intro?.dispose());
+    this.solid.dispose();
     m.scene.environment?.dispose();
     m.renderer.dispose();
     this.container.innerHTML = '';

@@ -16,6 +16,7 @@ export default function App() {
     <Routes>
       <Route path="/" element={<LandingPage />} />
       <Route path="/x/:slug" element={<ViewerPage />} />
+      <Route path="/scan" element={<ScanPage />} />
       <Route path="/scan/:ownerId" element={<ScanPage />} />
       <Route path="/login" element={<LoginPage mode="login" />} />
       <Route path="/signup" element={<LoginPage mode="signup" />} />

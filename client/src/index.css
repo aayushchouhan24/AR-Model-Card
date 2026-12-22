@@ -168,7 +168,10 @@ body {
 }
 
 .ar-container video {
-  /* Let MindAR manage the video styling */
+  /* MindAR sizes the video to cover the screen and matches the 3D camera to it. Tailwind's base
+     max-width:100% squeezed it, so the feed letterboxed and the model drifted off the target. */
+  max-width: none !important;
+  object-fit: fill;
 }
 
 /* ── Custom Target Scanner Animations ── */

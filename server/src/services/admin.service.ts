@@ -6,6 +6,7 @@ import { limitsOf, planOf } from '../../../shared/plans.js';
 import type { AdminUser, AdminUserPatch } from '../../../shared/types/index.js';
 import { monthUsage } from './usage.service.js';
 import * as experiences from './experience.service.js';
+import { rebuildGlobalPack } from './scan-pack.service.js';
 
 const escape = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
@@ -48,6 +49,7 @@ export async function updateUser(admin: IUser, id: string, patch: AdminUserPatch
   for (const [k, v] of Object.entries(patch.limits ?? {})) u.set(`limits.${k}`, v === null ? undefined : v);
   if (patch.resetUsage) u.usage = { month: '', scans: 0, bytes: 0 };
   await u.save();
+  if (patch.banned !== undefined) await rebuildGlobalPack(); // a ban takes their targets out of /scan
   const [row] = await withCounts([u]);
   return row;
 }

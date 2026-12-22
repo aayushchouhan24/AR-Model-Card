@@ -3,7 +3,7 @@ import { DailyStatModel, ExperienceModel, type IExperience } from '../models/exp
 import { UserModel, type IUser } from '../models/user.model.js';
 import { getStorage } from '../storage/index.js';
 import { HttpError } from '../lib/http.js';
-import { rebuildScanPack } from './scan-pack.service.js';
+import { globalPack, rebuildScanPack } from './scan-pack.service.js';
 import { checkFileSize, hasAllowedExtension, limitsOf, type FileKind } from '../../../shared/plans.js';
 import { chargeOpen } from './usage.service.js';
 import type { ExperienceAnalytics, ExperiencePayload, ScanPack, UploadedFiles } from '../../../shared/types/index.js';
@@ -134,14 +134,29 @@ export async function scanPack(ownerId: string): Promise<ScanPack> {
   if (!user) throw new HttpError(404, 'Not found');
   const ids = user.scanPack?.experienceIds ?? [];
   if (user.banned) throw new HttpError(404, 'Not found');
+  return packOf(user.scanPack?.url || null, ids);
+}
+
+/**
+ * Pack entries carry no model URL: the viewer opens an experience (GET /public/experiences/:slug) when its
+ * target is first detected, which is when the owner is charged a scan and the model's bytes.
+ */
+async function packOf(packUrl: string | null, ids: Types.ObjectId[]): Promise<ScanPack> {
   const exps = await ExperienceModel.find({ _id: { $in: ids }, published: true });
-  // scan mode downloads the pack plus every model
-  if (exps.length) await chargeOpen(user._id, exps.reduce((n, e) => n + (e.sizes?.tracking ?? 0) + (e.sizes?.model ?? 0), 0));
   const byId = new Map(exps.map((e) => [e._id.toString(), e]));
   return {
-    packUrl: user.scanPack?.url || null,
-    experiences: ids.map((i) => byId.get(i.toString())?.toJSON() ?? null) as ScanPack['experiences'],
+    packUrl,
+    experiences: ids.map((i) => {
+      const e = byId.get(i.toString())?.toJSON();
+      return e ? { ...e, modelFileUrl: '' } : null;
+    }) as ScanPack['experiences'],
   };
+}
+
+/** The universal scanner: newest published experiences from every owner in good standing. */
+export async function globalScanPack(): Promise<ScanPack> {
+  const { url, experienceIds } = await globalPack();
+  return packOf(url || null, experienceIds);
 }
 
 const today = () => new Date().toISOString().slice(0, 10);

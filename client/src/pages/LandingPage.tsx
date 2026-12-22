@@ -25,7 +25,6 @@ export default function LandingPage() {
   const signedIn = useAuthStore((s) => !!s.token);
   useEffect(() => { getShowcase().then(setItems, () => setItems([])); }, []);
   const start = signedIn ? '/dashboard/new' : '/signup';
-  const demo = items?.[0];
 
   return (
     <div className="true-white min-h-screen paper text-[#1d2142]">
@@ -64,7 +63,7 @@ export default function LandingPage() {
 
           <div className="flex flex-wrap justify-center gap-4 mt-12">
             <Link to={start}><Button size="lg" className="btn-red">Create an experience</Button></Link>
-            {demo && <Link to={`/x/${demo.slug}`}><Button size="lg" variant="outline">Try the live demo</Button></Link>}
+            <Link to="/scan"><Button size="lg" variant="outline">Open the scanner</Button></Link>
           </div>
         </div>
         <Torn color={PAPER} seed={3} />

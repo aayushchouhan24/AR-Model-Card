@@ -45,6 +45,7 @@ router.get('/public/showcase', handle(() => svc.showcase()));
 // Each open is charged to the owner's monthly scans; the per-IP limit stops one visitor draining that quota.
 const openLimiter = rateLimit(20, 60_000, 'open');
 router.get('/public/experiences/:slug', openLimiter, handle((req) => svc.openPublished(id(req.params.slug))));
+router.get('/public/scan', openLimiter, handle(() => svc.globalScanPack()));
 router.get('/public/scan/:ownerId', openLimiter, handle((req) => svc.scanPack(id(req.params.ownerId))));
 router.post('/public/experiences/:slug/events', rateLimit(120, 60_000, 'events'), validate(eventSchema),
   handle((req) => svc.recordEvent(id(req.params.slug), req.body.type, req.body.ms)));

@@ -9,17 +9,20 @@ interface ARViewProps {
   packUrl: string;
   /** Aligned to target indices in the .mind pack (null = skip). */
   targets: (Experience | null)[];
-  /** Strip under the camera: what to point at. */
-  footer?: React.ReactNode;
+  /** Scan mode: opens an experience on first detection and returns its model URL (see SessionCallbacks). */
+  resolveModel?: (experience: Experience) => Promise<string>;
 }
 
 /** Full-screen camera view. Owns one ARSession per mount; `retry` makes a fresh one. */
-export default function ARView({ packUrl, targets, footer }: ARViewProps) {
+export default function ARView({ packUrl, targets, resolveModel }: ARViewProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const [state, setState] = useState<SessionState>('loading');
   const [error, setError] = useState('');
   const [active, setActive] = useState<Experience | undefined>();
   const [attempt, setAttempt] = useState(0);
+  const [notice, setNotice] = useState('');
+  const resolveRef = useRef(resolveModel);
+  resolveRef.current = resolveModel;
   // targets come from a fetch; keep the session keyed on identity, not on every parent render
   const targetsRef = useRef(targets);
   targetsRef.current = targets;
@@ -34,6 +37,12 @@ export default function ARView({ packUrl, targets, footer }: ARViewProps) {
         setActive(info?.active);
       },
       onDetection: (exp, ms) => trackEvent(exp.slug, 'detect', ms),
+      resolveModel: resolveRef.current && ((exp) => resolveRef.current!(exp)),
+      onRestart: () => setAttempt((a) => a + 1),
+      onNotice: (m) => {
+        setNotice(m);
+        setTimeout(() => setNotice(''), 5000);
+      },
     });
     session.start();
     // release the camera in background tabs; come back = fresh session
@@ -90,7 +99,9 @@ export default function ARView({ packUrl, targets, footer }: ARViewProps) {
         </div>
       )}
 
-      {footer && state !== 'error' && <div className="absolute bottom-0 inset-x-0 z-40">{footer}</div>}
+      {notice && (
+        <div role="status" className="absolute bottom-6 inset-x-4 z-40 mx-auto max-w-md bg-black/85 text-white border-2 border-white px-4 py-3 text-sm text-center">{notice}</div>
+      )}
     </div>
   );
 }

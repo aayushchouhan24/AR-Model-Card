@@ -32,11 +32,21 @@ test('first update snaps, noise is damped, motion is followed', () => {
   assert.ok(s.position.x > 0.45, `lagging: ${s.position.x}`);
 });
 
-test('large jump snaps instead of sliding across the screen', () => {
+test('large jump snaps once it holds, instead of sliding across the screen', () => {
+  const s = new PoseSmoother();
+  s.update(pose(0), 16);
+  for (let i = 0; i < 9; i++) s.update(pose(3), 16);
+  assert.equal(s.position.x, 3);
+});
+
+test('a one-frame outlier or pose flip is ignored', () => {
   const s = new PoseSmoother();
   s.update(pose(0), 16);
   s.update(pose(3), 16);
-  assert.equal(s.position.x, 3);
+  s.update(pose(0, 0, -5, Math.PI), 16);
+  s.update(pose(0), 16);
+  assert.equal(s.position.x, 0);
+  assert.ok(s.quaternion.angleTo(new Quaternion()) < 1e-6);
 });
 
 test('rotation is smoothed and converges', () => {
