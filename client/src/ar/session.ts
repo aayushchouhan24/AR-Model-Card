@@ -177,8 +177,9 @@ export class ARSession {
     let camErr: unknown = null;
     md.getUserMedia = (c?: MediaStreamConstraints) => {
       const video = typeof c?.video === 'object' ? c.video : {};
-      // 640x480 is MindAR's sweet spot: it processes every pixel, so higher res lowers the tracking rate.
-      return original({ audio: false, video: { facingMode: 'environment', ...video, width: { ideal: 640 }, height: { ideal: 480 }, advanced: [{ focusMode: 'continuous' } as MediaTrackConstraintSet] } })
+      // ~640 px wide is MindAR's sweet spot (it processes every pixel). Only the width is asked for: forcing
+      // 640x480 made portrait cameras (phones, phone-as-webcam apps) pad their picture into a landscape frame.
+      return original({ audio: false, video: { facingMode: 'environment', ...video, width: { ideal: 640 }, advanced: [{ focusMode: 'continuous' } as MediaTrackConstraintSet] } })
         .catch((e) => { camErr = e; throw e; });
     };
     try {
