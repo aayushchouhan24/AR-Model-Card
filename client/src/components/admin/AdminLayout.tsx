@@ -1,13 +1,13 @@
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useAuthStore } from '../../stores/auth.store';
-import { LayoutDashboard, PlusCircle, LogOut, ChevronDown } from 'lucide-react';
+import { LayoutDashboard, PlusCircle, LogOut, ChevronDown, Users } from 'lucide-react';
 
 interface AdminLayoutProps {
   children: React.ReactNode;
   noScroll?: boolean;
 }
 
-const navItems = [
+const baseNav = [
   { path: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
   { path: '/dashboard/new', label: 'Create', icon: PlusCircle },
 ];
@@ -16,6 +16,7 @@ export default function AdminLayout({ children, noScroll = false }: AdminLayoutP
   const location = useLocation();
   const navigate = useNavigate();
   const { logout, user } = useAuthStore();
+  const navItems = user?.role === 'admin' ? [...baseNav, { path: '/dashboard/admin', label: 'Users', icon: Users }] : baseNav;
 
   function handleLogout() {
     logout();
@@ -26,10 +27,10 @@ export default function AdminLayout({ children, noScroll = false }: AdminLayoutP
     <div className="flex h-screen w-full screentone overflow-hidden text-foreground font-sans">
 
       {/* Sidebar (Desktop only) */}
-      <aside className="ink-panel hidden md:flex w-72 bg-gradient-to-b from-[#0b0b10] to-[#0f0f13] border-r-4 border-black flex-col shrink-0 relative z-10">
+      <aside className="ink-panel hidden md:flex w-72 sky shadow-[3px_0_0_#1d2142] flex-col shrink-0 relative z-10">
         <div className="p-8">
           <h1 className="manga-logo">AR <span>Studio</span></h1>
-          <p className="text-[11px] font-semibold tracking-widest text-zinc-400 uppercase mt-2">スタジオ · Control Center</p>
+          <p className="pixel-label text-[10px] text-white/80 mt-3">Studio · control room</p>
         </div>
 
         <nav className="flex-1 px-4 mt-4 space-y-2">
@@ -40,13 +41,13 @@ export default function AdminLayout({ children, noScroll = false }: AdminLayoutP
               <Link
                 key={item.path}
                 to={item.path}
-                className={`group flex items-center gap-3 px-4 py-2.5 rounded-full text-sm font-medium transition-all duration-200
+                className={`group flex items-center gap-3 px-4 py-2.5 pixel-label text-xs transition-all duration-200
                   ${isActive
-                        ? 'bg-white/5 text-white border border-white/6 shadow-sm'
+                        ? 'bg-[#fff] text-[#1d2142] shadow-[0_0_0_3px_#1d2142]'
                         : 'text-zinc-400 hover:bg-white/5 hover:text-white'
                       }`}
               >
-                <span className={`w-9 h-9 rounded-lg flex items-center justify-center shrink-0 transition-colors ${isActive ? 'bg-zinc-700 text-white' : 'bg-transparent text-zinc-400 group-hover:bg-white/5 group-hover:text-white'}`}>
+                <span className={`w-9 h-9 rounded-lg flex items-center justify-center shrink-0 transition-colors ${isActive ? 'text-[#e5383b]' : 'text-white'}`}>
                   <Icon className="w-4 h-4" />
                 </span>
                 <span className="truncate">{item.label}</span>
@@ -58,8 +59,8 @@ export default function AdminLayout({ children, noScroll = false }: AdminLayoutP
         <div className="p-4 mt-auto space-y-4">
           <button
             onClick={handleLogout}
-            className="w-full flex items-center gap-3 px-4 py-2.5 rounded-lg text-sm font-medium
-              text-zinc-300 hover:bg-white/5 hover:text-white border border-white/10 transition-all duration-200"
+            className="w-full flex items-center gap-3 px-4 py-2.5 pixel-label text-xs
+              text-white hover:bg-white/15 shadow-[0_0_0_2px_#fff] transition-all duration-200"
           >
             <LogOut className="w-4 h-4" />
             Logout
@@ -84,12 +85,12 @@ export default function AdminLayout({ children, noScroll = false }: AdminLayoutP
       </main>
 
       {/* Mobile Bottom Navigation */}
-      <div className="ink-panel md:hidden fixed bottom-0 left-0 right-0 h-16 bg-[#0b0b10] border-t-4 border-black z-50 flex items-center justify-around px-2">
+      <div className="ink-panel md:hidden fixed bottom-0 left-0 right-0 h-16 sky-flat shadow-[0_-3px_0_#1d2142] z-50 flex items-center justify-around px-2">
         {navItems.map((item) => {
           const isActive = location.pathname === item.path || (item.path !== '/dashboard' && location.pathname.startsWith(item.path));
           const Icon = item.icon;
           return (
-            <Link key={item.path} to={item.path} className={`flex flex-col items-center justify-center w-16 h-full transition-colors ${isActive ? 'text-manga-red' : 'text-zinc-400 hover:text-white'}`}>
+            <Link key={item.path} to={item.path} className={`flex flex-col items-center justify-center w-16 h-full transition-colors ${isActive ? 'text-[#ffd23f]' : 'text-white'}`}>
               <Icon className="w-5 h-5 mb-1" />
               <span className="text-[10px] font-medium">{item.label}</span>
             </Link>

@@ -4,6 +4,7 @@ import helmet from 'helmet';
 import { errorMiddleware } from './middleware/error.middleware.js';
 import authRoutes from './routes/auth.routes.js';
 import experienceRoutes from './routes/experience.routes.js';
+import adminRoutes from './routes/admin.routes.js';
 
 const app = express();
 
@@ -16,6 +17,7 @@ app.use(express.json({ limit: '100kb', type: ['application/json', 'text/plain'] 
 
 /* ── Routes ── */
 app.use('/api/auth', authRoutes);
+app.use('/api/admin', adminRoutes);
 app.use('/api', experienceRoutes);
 
 /* ── Health check ── */

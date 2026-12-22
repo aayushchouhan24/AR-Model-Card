@@ -5,16 +5,24 @@
 @custom-variant dark (&:is(.dark *));
 
 @theme {
-  --font-sans: "M PLUS Rounded 1c", system-ui, -apple-system, sans-serif;
-  --font-display: "Bangers", "M PLUS Rounded 1c", system-ui, sans-serif;
+  --font-sans: "Rubik", system-ui, -apple-system, sans-serif;
+  --font-display: "Pixelify Sans", "Silkscreen", system-ui, sans-serif;
+  --font-pixel: "Silkscreen", "Pixelify Sans", monospace;
 
   /* Manga: ink on paper. The app's classes were written for a dark UI, so white/black
      and the zinc scale are swapped here; .ink-panel swaps them back for black panels. */
-  --color-ink: #111111;
-  --color-paper: #fbf7ec;
-  --color-manga-red: #e4002b;
-  --color-white: #111111;
-  --color-black: #fbf7ec;
+  /* Retro toy-box collage: navy ink on paper, grainy sky blue, sage, toy red. The app's classes were
+     written for a dark UI, so white/black and the zinc scale are swapped; .ink-panel swaps them back. */
+  --color-ink: #1d2142;
+  --color-paper: #fbfaf5;
+  --color-sky: #5d8fe3;
+  --color-sky-deep: #3f6fc4;
+  --color-sage: #b9c0b0;
+  --color-toy-yellow: #ffd23f;
+  --color-toy-pink: #f6a9c8;
+  --color-manga-red: #e5383b;
+  --color-white: #1d2142;
+  --color-black: #fbfaf5;
   --color-zinc-50: #09090b;
   --color-zinc-100: #18181b;
   --color-zinc-200: #27272a;
@@ -66,26 +74,29 @@
 }
 
 :root {
-  --background: #f3eedf; /* manga paper */
-  --foreground: #111111;
-  --card: #fffdf6;
-  --card-foreground: #111111;
-  --popover: #fffdf6;
-  --popover-foreground: #111111;
-  --primary: #111111;
-  --primary-foreground: #fbf7ec;
-  --secondary: #ebe5d4;
-  --secondary-foreground: #111111;
-  --muted: #ebe5d4;
-  --muted-foreground: #4a4a52;
-  --accent: #e4002b;
-  --accent-foreground: #fbf7ec;
-  --destructive: #e4002b;
-  --destructive-foreground: #fbf7ec;
-  --border: #111111;
-  --input: #fffdf6;
-  --ring: #e4002b;
-  --radius: 0.25rem;
+  --background: #eef0ea;
+  --foreground: #1d2142;
+  --card: #fbfaf5;
+  --card-foreground: #1d2142;
+  --popover: #fbfaf5;
+  --popover-foreground: #1d2142;
+  --primary: #1d2142;
+  --primary-foreground: #fbfaf5;
+  --secondary: #e6e8df;
+  --secondary-foreground: #1d2142;
+  --muted: #e6e8df;
+  --muted-foreground: #4b5070;
+  --accent: #e5383b;
+  --accent-foreground: #fbfaf5;
+  --destructive: #e5383b;
+  --destructive-foreground: #fbfaf5;
+  --border: #1d2142;
+  --input: #fbfaf5;
+  --ring: #e5383b;
+  --radius: 0;
+  /* film grain, tiled */
+  --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .55 0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E");
+  --grain-dark: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .11 0 0 0 0 .13 0 0 0 0 .26 0 0 0 .22 0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E");
 }
 
 @layer base {
@@ -256,69 +267,88 @@ body {
 }
 
 
-/* ── Manga ── */
+/* ── Retro toy-box theme ── */
 .ink-panel {
   --color-white: #ffffff;
-  --color-black: #000000;
-  --color-zinc-300: #d4d4d8;
-  --color-zinc-400: #a1a1aa;
-  --color-zinc-500: #71717a;
-  --color-zinc-700: #3f3f46;
+  --color-black: #1d2142;
+  --color-zinc-300: #e4e9f7;
+  --color-zinc-400: #d3dcf3;
+  --color-zinc-500: #bccbef;
+  --color-zinc-700: #8fa9e6;
   color: #fff;
 }
 h1, h2, h3 {
   font-family: var(--font-display);
-  letter-spacing: 0.04em;
-  font-weight: 400 !important;
+  font-weight: 700 !important;
+  letter-spacing: 0.01em;
   text-transform: uppercase;
+  line-height: 1.05;
 }
-h2 { font-size: clamp(2rem, 5vw, 3rem) !important; line-height: 1; }
-h2 { /* red brush underline under page titles (background, so it works in flex headings) */
-  background: linear-gradient(100deg, transparent 4px, var(--color-manga-red) 4px, var(--color-manga-red) calc(100% - 4px), transparent calc(100% - 4px)) no-repeat 0 100% / 3.5em 6px;
-  padding-bottom: 14px;
+h2 { font-size: clamp(1.8rem, 4.5vw, 2.6rem) !important; }
+.pixel-title { font-family: var(--font-display); font-weight: 700; text-transform: uppercase; line-height: .95; letter-spacing: .02em; }
+.pixel-label { font-family: var(--font-pixel); text-transform: uppercase; letter-spacing: .04em; }
+
+/* Page backgrounds */
+body, .screentone { background: var(--grain-dark), var(--background); }
+.sky { background: var(--grain), linear-gradient(180deg, var(--color-sky) 0%, var(--color-sky-deep) 100%); }
+.sky-flat { background: var(--grain), var(--color-sky); }
+.sage { background: var(--grain-dark), var(--color-sage); }
+.paper { background: var(--grain-dark), var(--color-paper); }
+.speed-lines { /* pixel sparkle field */
+  background-image: radial-gradient(var(--color-ink) 1.5px, transparent 1.6px);
+  background-size: 22px 22px; opacity: .08;
 }
-.screentone, body {
-  background-color: var(--background);
-  background-image: radial-gradient(rgba(17,17,17,0.13) 1px, transparent 1.3px);
-  background-size: 7px 7px;
-}
+
+/* Panels: paper with notched 8-bit corners (four offset shadows leave the corners empty) */
 .manga-panel {
-  border: 3px solid var(--color-ink) !important;
-  border-radius: 4px !important;
-  box-shadow: 6px 6px 0 var(--color-ink);
+  border: 0 !important;
+  border-radius: 0 !important;
+  box-shadow: 0 -3px 0 0 var(--color-ink), 0 3px 0 0 var(--color-ink), -3px 0 0 0 var(--color-ink), 3px 0 0 0 var(--color-ink), 6px 9px 0 0 rgba(29,33,66,.22) !important;
   backdrop-filter: none !important;
+  transition: transform .15s ease, box-shadow .15s ease;
 }
-.manga-panel:hover { box-shadow: 8px 8px 0 var(--color-ink); }
+a.manga-panel:hover, .manga-panel.hoverable:hover { transform: translateY(-3px); }
+
+/* Buttons: pixel pills */
 .manga-btn {
-  border: 2px solid var(--color-ink);
-  box-shadow: 3px 3px 0 var(--color-ink);
-  font-family: var(--font-display);
-  font-size: 1.05rem;
-  letter-spacing: 0.06em;
+  border: 0 !important;
+  border-radius: 0 !important;
+  box-shadow: 0 -3px 0 0 var(--color-ink), 0 3px 0 0 var(--color-ink), -3px 0 0 0 var(--color-ink), 3px 0 0 0 var(--color-ink), inset 0 -4px 0 0 rgba(29,33,66,.18);
+  font-family: var(--font-pixel);
+  font-size: .8rem;
+  letter-spacing: .04em;
   text-transform: uppercase;
+  transition: transform .08s ease, background-color .15s ease;
 }
-.manga-btn:hover { transform: translate(-1px, -1px); box-shadow: 4px 4px 0 var(--color-ink); }
-.manga-btn:active { transform: translate(3px, 3px); box-shadow: 0 0 0 var(--color-ink); }
-.manga-btn-flat, .manga-btn-flat:hover, .manga-btn-flat:active { border-color: transparent; box-shadow: none; transform: none; }
-.manga-logo {
-  font-family: var(--font-display);
-  font-size: 2.6rem; line-height: 0.9; letter-spacing: 0.05em; text-transform: uppercase;
-  color: inherit;
-}
-.manga-logo span {
-  display: inline-block; background: var(--color-manga-red); color: #fff;
-  padding: 0 0.25em; transform: rotate(-3deg); border: 3px solid currentColor;
-}
-.ink-panel .manga-logo span { border-color: #fff; }
-.speed-lines { /* focus lines burst behind the login card */
-  background: repeating-conic-gradient(from 0deg at 50% 50%, rgba(17,17,17,0.85) 0deg 1.2deg, transparent 1.2deg 6deg);
-  -webkit-mask: radial-gradient(circle at 50% 50%, transparent 22%, #000 70%);
-          mask: radial-gradient(circle at 50% 50%, transparent 22%, #000 70%);
-}
+.manga-btn:hover { transform: translateY(-2px); }
+.manga-btn:active { transform: translateY(2px); box-shadow: 0 -3px 0 0 var(--color-ink), 0 3px 0 0 var(--color-ink), -3px 0 0 0 var(--color-ink), 3px 0 0 0 var(--color-ink); }
+.manga-btn-flat, .manga-btn-flat:hover, .manga-btn-flat:active { box-shadow: none !important; transform: none; margin: 0; }
+.btn-red { background: var(--color-manga-red) !important; color: #fff !important; }
 .btn-gradient { background: var(--color-manga-red) !important; color: #fff !important; }
-.stats-dot-bg {
-  background-image: radial-gradient(rgba(17,17,17,0.9) 1.4px, transparent 1.6px);
-  background-size: 8px 8px; opacity: 0.18;
+
+/* Logo: pixel wordmark on a tilted sticker */
+.manga-logo { font-family: var(--font-display); font-weight: 700; font-size: 2rem; line-height: 1; text-transform: uppercase; color: inherit; white-space: nowrap; }
+.manga-logo span {
+  display: inline-block; background: var(--color-manga-red); color: #fff; padding: .05em .3em; margin-left: .15em;
+  transform: rotate(-4deg);
+  box-shadow: 0 -3px 0 0 var(--color-ink), 0 3px 0 0 var(--color-ink), -3px 0 0 0 var(--color-ink), 3px 0 0 0 var(--color-ink);
 }
-.custom-scrollbar { scrollbar-color: rgba(17,17,17,0.5) transparent; }
-.custom-scrollbar::-webkit-scrollbar-thumb { background: rgba(17,17,17,0.35); }
+
+/* Sticker: tilted paper cut-out */
+.sticker { background: #fff; padding: 6px; box-shadow: 0 2px 0 rgba(29,33,66,.25), 4px 6px 0 rgba(29,33,66,.18); }
+
+/* LCD / handheld screen */
+.lcd { background: #c9d4b4; color: #26301a; font-family: var(--font-pixel); box-shadow: inset 0 0 0 3px #26301a, inset 6px 6px 0 rgba(0,0,0,.12); }
+
+.float-slow { animation: float 6s ease-in-out infinite; }
+.float-fast { animation: float 4s ease-in-out infinite; animation-delay: -1.3s; }
+@keyframes float { 0%, 100% { transform: translateY(0) rotate(var(--r, 0deg)); } 50% { transform: translateY(-10px) rotate(var(--r, 0deg)); } }
+.blink { animation: blink 1.1s steps(2, jump-none) infinite; }
+@keyframes blink { 50% { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .float-slow, .float-fast, .blink { animation: none; } }
+
+.stats-dot-bg { background-image: radial-gradient(var(--color-ink) 1.4px, transparent 1.6px); background-size: 8px 8px; opacity: .12; }
+.custom-scrollbar { scrollbar-color: rgba(29,33,66,.45) transparent; }
+.custom-scrollbar::-webkit-scrollbar-thumb { background: rgba(29,33,66,.35); }
+/* Pages designed with real white (landing): undo the dark-UI colour swap without changing text colour. */
+.true-white { --color-white: #ffffff; --color-black: #000000; }

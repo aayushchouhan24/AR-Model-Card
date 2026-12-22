@@ -3,7 +3,7 @@ import { useNavigate, useParams } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import { Loader2, Sparkles, Image as ImageIcon, Move, Settings } from 'lucide-react';
 import type { Experience, ExperiencePayload, Transform, UploadedFiles } from '@shared/types';
-import { checkFileSize } from '@shared/plans';
+import { checkFileSize, limitsOf } from '@shared/plans';
 import { createExperience, getMyExperience, updateExperience } from '../../api/experiences.api';
 import { uploadToImageKit } from '../../api/upload';
 import { apiError } from '../../api/client';
@@ -38,7 +38,7 @@ function TransformSlider({ label, value, onChange, min, max, step, unit = '' }: 
 export default function ExperienceEditorPage() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
-  const plan = useAuthStore((s) => s.me?.user.plan ?? 'free');
+  const limits = useAuthStore((s) => s.me?.limits ?? limitsOf({ role: 'user' }));
 
   const [existing, setExisting] = useState<Experience | null>(null);
   const [loading, setLoading] = useState(!!id);
@@ -97,7 +97,7 @@ export default function ExperienceEditorPage() {
     if (!name.trim()) return toast.error('Name is required');
     if (!id && (!targetImage || !modelFile)) return toast.error('A target image and a GLB model are required');
     for (const [kind, f] of [['target', targetImage], ['model', modelFile]] as const) {
-      const tooBig = f && checkFileSize(plan, kind, f.size);
+      const tooBig = f && checkFileSize(limits, kind, f.size);
       if (tooBig) return toast.error(tooBig);
     }
     try {
@@ -138,7 +138,7 @@ export default function ExperienceEditorPage() {
           </div>
           <div className="flex items-center gap-3">
             <Button type="button" variant="ghost" onClick={() => navigate(id ? `/dashboard/x/${id}` : '/dashboard')}>Cancel</Button>
-            <Button type="submit" form="editor" disabled={busy} className="gap-2 px-6">
+            <Button type="submit" form="editor" disabled={busy} className="gap-2 px-6 btn-red">
               {busy && <Loader2 className="w-4 h-4 animate-spin" />}
               {busy ? step : id ? 'Save Changes' : 'Create Experience'}
             </Button>

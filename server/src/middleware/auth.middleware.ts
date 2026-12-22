@@ -21,7 +21,7 @@ export async function authMiddleware(req: Request, res: Response, next: NextFunc
   try {
     const { id } = jwt.verify(header.slice(7), env.JWT_SECRET) as { id: string };
     const user = await UserModel.findById(id);
-    if (!user) throw new Error('gone');
+    if (!user || user.banned) throw new Error('gone');
     req.user = user;
     next();
   } catch {

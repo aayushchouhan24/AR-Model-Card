@@ -28,6 +28,8 @@ export interface IExperience extends Document {
   viewCount: number;
   detectionCount: number;
   totalDetectionTime: number;
+  /** File sizes in bytes; a viewer open downloads target + tracking + model (bandwidth limit). */
+  sizes: { target: number; tracking: number; model: number };
   createdAt: Date;
   updatedAt: Date;
 }
@@ -61,6 +63,7 @@ const experienceSchema = new Schema<IExperience>(
     viewCount: { type: Number, default: 0 },
     detectionCount: { type: Number, default: 0 },
     totalDetectionTime: { type: Number, default: 0 },
+    sizes: { target: { type: Number, default: 0 }, tracking: { type: Number, default: 0 }, model: { type: Number, default: 0 } },
   },
   {
     timestamps: true,

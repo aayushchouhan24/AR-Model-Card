@@ -1,6 +1,6 @@
 import mongoose, { Schema, type Document, type Types } from 'mongoose';
 import bcrypt from 'bcryptjs';
-import type { Role } from '../../../shared/plans.js';
+import type { LimitOverrides, PlanName, Role } from '../../../shared/plans.js';
 
 export interface IUser extends Document {
   _id: Types.ObjectId;
@@ -8,6 +8,12 @@ export interface IUser extends Document {
   password: string;
   name: string;
   role: Role;
+  plan: PlanName;
+  /** Banned users cannot sign in and their experiences are not served. */
+  banned: boolean;
+  limits: LimitOverrides;
+  /** Viewer usage this calendar month; reset lazily when the month changes. */
+  usage: { month: string; scans: number; bytes: number };
   /** Combined .mind of this user's published experiences, for multi-target scan mode. */
   scanPack: { url: string; fileId: string; experienceIds: Types.ObjectId[] };
   comparePassword(candidate: string): Promise<boolean>;
@@ -19,6 +25,18 @@ const userSchema = new Schema<IUser>(
     password: { type: String, required: true, minlength: 8 },
     name: { type: String, default: '', trim: true },
     role: { type: String, enum: ['user', 'admin'], default: 'user' },
+    plan: { type: String, enum: ['free', 'pro', 'unlimited'], default: 'free' },
+    banned: { type: Boolean, default: false },
+    limits: {
+      experiences: { type: Number, min: 0 },
+      scansPerMonth: { type: Number, min: 0 },
+      bandwidthPerMonth: { type: Number, min: 0 },
+    },
+    usage: {
+      month: { type: String, default: '' },
+      scans: { type: Number, default: 0 },
+      bytes: { type: Number, default: 0 },
+    },
     scanPack: {
       url: { type: String, default: '' },
       fileId: { type: String, default: '' },

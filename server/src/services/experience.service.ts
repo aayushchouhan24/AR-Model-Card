@@ -4,7 +4,8 @@ import { UserModel, type IUser } from '../models/user.model.js';
 import { getStorage } from '../storage/index.js';
 import { HttpError } from '../lib/http.js';
 import { rebuildScanPack } from './scan-pack.service.js';
-import { canCreateExperience, checkFileSize, planFor, PLANS, type FileKind } from '../../../shared/plans.js';
+import { checkFileSize, hasAllowedExtension, limitsOf, type FileKind } from '../../../shared/plans.js';
+import { chargeOpen } from './usage.service.js';
 import type { ExperienceAnalytics, ExperiencePayload, ScanPack, UploadedFiles } from '../../../shared/types/index.js';
 
 /** ImageKit folder a user's uploads of one kind must live in. */
@@ -23,16 +24,17 @@ const FIELD: Record<FileKind, { url: keyof IExperience; id: keyof IExperience }>
  */
 async function verifyFiles(user: IUser, files: UploadedFiles) {
   const storage = getStorage();
-  const plan = planFor(user.role);
+  const limits = limitsOf(user);
   const entries = Object.entries(files).filter(([, id]) => id) as [FileKind, string][];
-  const out: Partial<Record<FileKind, { url: string; fileId: string }>> = {};
+  const out: Partial<Record<FileKind, { url: string; fileId: string; size: number }>> = {};
   try {
     await Promise.all(entries.map(async ([kind, fileId]) => {
       const d = await storage.details(fileId);
       if (!d || !d.filePath.startsWith(`/ar-studio/${uploadFolder(user._id.toString(), kind)}/`)) throw new HttpError(400, `Unknown ${kind} upload`);
-      const tooBig = checkFileSize(plan, kind, d.size);
+      if (!hasAllowedExtension(kind, d.filePath)) throw new HttpError(400, `Wrong file type for ${kind}`);
+      const tooBig = checkFileSize(limits, kind, d.size);
       if (tooBig) throw new HttpError(413, tooBig);
-      out[kind] = { url: d.url, fileId: d.fileId };
+      out[kind] = { url: d.url, fileId: d.fileId, size: d.size };
     }));
   } catch (err) {
     // only delete files that really are this user's; a foreign fileId must never be deleted
@@ -56,16 +58,18 @@ export function listOwned(user: IUser) {
 
 export async function create(user: IUser, input: ExperiencePayload): Promise<IExperience> {
   const count = await ExperienceModel.countDocuments({ owner: user._id });
-  if (!canCreateExperience(planFor(user.role), count)) {
-    throw new HttpError(403, `Your plan allows ${PLANS[planFor(user.role)].experiences} experiences. Delete one to create another.`);
-  }
+  const max = limitsOf(user).experiences;
+  if (count >= max) throw new HttpError(403, `Your plan allows ${max} experience${max === 1 ? '' : 's'}. Delete one to create another.`);
   const files = await verifyFiles(user, input.files ?? {});
   const { files: _f, ...fields } = input;
   const doc: Record<string, unknown> = { ...fields, owner: user._id, fit: 'auto' };
-  for (const [kind, f] of Object.entries(files) as [FileKind, { url: string; fileId: string }][]) {
+  const sizes = { target: 0, tracking: 0, model: 0 };
+  for (const [kind, f] of Object.entries(files) as [FileKind, { url: string; fileId: string; size: number }][]) {
     doc[FIELD[kind].url] = f.url;
     doc[FIELD[kind].id] = f.fileId;
+    if (kind in sizes) sizes[kind as keyof typeof sizes] = f.size;
   }
+  doc.sizes = sizes;
   let exp: IExperience;
   try {
     exp = await ExperienceModel.create(doc);
@@ -81,11 +85,12 @@ export async function update(user: IUser, id: string, input: ExperiencePayload):
   const exp = await findManaged(user, id);
   const files = await verifyFiles(user, input.files ?? {});
   const replaced: string[] = [];
-  for (const [kind, f] of Object.entries(files) as [FileKind, { url: string; fileId: string }][]) {
+  for (const [kind, f] of Object.entries(files) as [FileKind, { url: string; fileId: string; size: number }][]) {
     const oldId = exp.get(FIELD[kind].id) as string;
     if (oldId) replaced.push(oldId);
     exp.set(FIELD[kind].url, f.url);
     exp.set(FIELD[kind].id, f.fileId);
+    if (kind !== 'thumbnail') exp.set(`sizes.${kind}`, f.size);
   }
   const { files: _f, ...fields } = input;
   const wasPublished = exp.published;
@@ -107,7 +112,15 @@ export async function remove(user: IUser, id: string): Promise<void> {
 
 /* ── Public ── */
 
-export const getPublished = (slug: string) => ExperienceModel.findOne({ slug, published: true });
+const openBytes = (e: IExperience) => (e.sizes?.target ?? 0) + (e.sizes?.tracking ?? 0) + (e.sizes?.model ?? 0);
+
+/** A published experience for the viewer; charges the open to its owner's monthly limits first. */
+export async function openPublished(slug: string) {
+  const exp = await ExperienceModel.findOne({ slug, published: true });
+  if (!exp) throw new HttpError(404, 'Experience not found');
+  await chargeOpen(exp.owner, openBytes(exp));
+  return exp;
+}
 
 /** Published experiences of admin accounts: the landing-page showcase. */
 export async function showcase() {
@@ -120,7 +133,10 @@ export async function scanPack(ownerId: string): Promise<ScanPack> {
   const user = await UserModel.findById(ownerId);
   if (!user) throw new HttpError(404, 'Not found');
   const ids = user.scanPack?.experienceIds ?? [];
+  if (user.banned) throw new HttpError(404, 'Not found');
   const exps = await ExperienceModel.find({ _id: { $in: ids }, published: true });
+  // scan mode downloads the pack plus every model
+  if (exps.length) await chargeOpen(user._id, exps.reduce((n, e) => n + (e.sizes?.tracking ?? 0) + (e.sizes?.model ?? 0), 0));
   const byId = new Map(exps.map((e) => [e._id.toString(), e]));
   return {
     packUrl: user.scanPack?.url || null,

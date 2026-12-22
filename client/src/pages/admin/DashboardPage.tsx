@@ -8,7 +8,9 @@ import { apiError } from '../../api/client';
 import { useAuthStore } from '../../stores/auth.store';
 import AdminLayout from '../../components/admin/AdminLayout';
 import ExperienceCard from '../../components/admin/ExperienceCard';
-import StatsCard from '../../components/admin/StatsCard';
+import { Meter } from '../../components/admin/Meter';
+import { Pixel } from '../../components/retro';
+import { formatBytes } from '@shared/plans';
 import { Button } from '../../components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '../../components/ui/dialog';
 
@@ -51,20 +53,26 @@ export default function DashboardPage() {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-8 shrink-0">
         <div>
           <h2 className="text-3xl font-bold tracking-tight">Dashboard</h2>
-          <p className="text-zinc-400 mt-1">{limit !== undefined ? `${used} of ${limit} experiences used on your plan.` : 'Your AR experiences.'}</p>
+          <p className="text-zinc-500 mt-1">{me ? `${me.user.plan} plan` : 'Your AR experiences.'}</p>
         </div>
         <div className="flex gap-3">
           {user && <a href={`#/scan/${user.id}`} target="_blank" rel="noreferrer"><Button variant="outline" className="gap-2"><ScanLine className="w-4 h-4" /> Scan page</Button></a>}
           {atLimit
             ? <Button disabled title="Delete an experience to make room">Plan limit reached</Button>
-            : <Link to="/dashboard/new"><Button className="gap-2"><Plus className="w-4 h-4" /> New experience</Button></Link>}
+            : <Link to="/dashboard/new"><Button className="gap-2 btn-red"><Plus className="w-4 h-4" /> New experience</Button></Link>}
         </div>
       </div>
 
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 md:gap-6 mb-8 shrink-0">
-        <StatsCard label="Experiences" value={stats?.totalExperiences ?? used} icon="🎯" subtext="All you own" />
-        <StatsCard label="Views" value={stats?.totalViews ?? 0} icon="📱" subtext="Viewer opened" />
-        <StatsCard label="Avg. time tracked" value={stats?.avgDetectionTime ? `${(stats.avgDetectionTime / 1000).toFixed(1)}s` : '–'} icon="⏱️" subtext={`${stats?.totalDetections ?? 0} scans`} />
+      <div className="manga-panel bg-[#fff] p-5 mb-8 shrink-0">
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-5">
+          <Meter label="Experiences" used={used} max={me?.limits.experiences ?? 1} />
+          <Meter label="Scans this month" used={me?.usage.scans ?? 0} max={me?.limits.scansPerMonth ?? 30} />
+          <Meter label="Viewer bandwidth" used={me?.usage.bytes ?? 0} max={me?.limits.bandwidthPerMonth ?? 1} format={formatBytes} unlimitedAt={1e12} />
+        </div>
+        <p className="text-xs text-zinc-500 mt-4">
+          {stats ? `${stats.totalViews} views · ${stats.totalDetections} scans tracked · ${stats.avgDetectionTime ? (stats.avgDetectionTime / 1000).toFixed(1) + 's average' : 'no tracking yet'} all time. ` : ''}
+          Counters reset on the 1st of each month. When a limit is reached, your viewer links pause until then.
+        </p>
       </div>
 
       <div className="bg-card manga-panel rounded-2xl p-4 md:p-6 flex flex-col flex-1 min-h-0">
@@ -78,9 +86,10 @@ export default function DashboardPage() {
             <div className="flex justify-center py-20"><div className="animate-spin rounded-full h-8 w-8 border-b-2 border-zinc-500" /></div>
           ) : !list.length ? (
             <div className="text-center py-20 border-2 border-dashed border-ink rounded">
+              <Pixel name="cube" px={7} className="mx-auto mb-4 float-slow" />
               <h3 className="text-lg font-semibold mb-2">No experiences yet</h3>
               <p className="text-zinc-400 text-sm mb-5">Create one in under a minute with the demo image and model.</p>
-              <Link to="/dashboard/new"><Button>Create your first experience</Button></Link>
+              <Link to="/dashboard/new"><Button className="btn-red">Create your first experience</Button></Link>
             </div>
           ) : !shown.length ? (
             <p className="text-center py-20 text-zinc-400">Nothing matches "{search}".</p>

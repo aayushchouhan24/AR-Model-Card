@@ -7,6 +7,7 @@ import DashboardPage from './pages/admin/DashboardPage';
 import ExperienceEditorPage from './pages/admin/ExperienceEditorPage';
 import ExperienceDetailPage from './pages/admin/ExperienceDetailPage';
 import ProtectedRoute from './components/ProtectedRoute';
+import AdminUsersPage from './pages/admin/AdminUsersPage';
 
 const guard = (el: React.ReactNode) => <ProtectedRoute>{el}</ProtectedRoute>;
 
@@ -21,6 +22,7 @@ export default function App() {
       <Route path="/dashboard" element={guard(<DashboardPage />)} />
       <Route path="/dashboard/new" element={guard(<ExperienceEditorPage />)} />
       <Route path="/dashboard/x/:id" element={guard(<ExperienceDetailPage />)} />
+      <Route path="/dashboard/admin" element={<ProtectedRoute admin><AdminUsersPage /></ProtectedRoute>} />
       <Route path="/dashboard/x/:id/edit" element={guard(<ExperienceEditorPage key="edit" />)} />
       {/* links from the old single-admin version */}
       <Route path="/admin/login" element={<Navigate to="/login" replace />} />

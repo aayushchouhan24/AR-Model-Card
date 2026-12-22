@@ -1,4 +1,5 @@
-import { useState, type FormEvent } from 'react';
+import { useState, type CSSProperties, type FormEvent } from 'react';
+import { Pixel } from '../../components/retro';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import { Loader2 } from 'lucide-react';
@@ -35,12 +36,15 @@ export default function LoginPage({ mode }: { mode: 'login' | 'signup' }) {
   }
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-background p-4 relative overflow-hidden">
-      <div className="speed-lines absolute inset-0 pointer-events-none" />
+    <div className="true-white sky min-h-screen flex items-center justify-center p-4 relative overflow-hidden">
+      <Pixel name="heart" px={8} className="absolute left-[10%] top-[14%] float-slow" />
+      <Pixel name="robot" px={10} className="absolute right-[9%] bottom-[12%] float-fast hidden sm:block" />
+      <Pixel name="star" px={7} className="absolute right-[16%] top-[12%] float-slow" />
+      <Pixel name="cartridge" px={6} className="absolute left-[12%] bottom-[16%] float-fast hidden sm:block" style={{ '--r': '-8deg' } as CSSProperties} />
       <div className="w-full max-w-md relative z-10">
-        <Card className="shadow-2xl">
+        <Card className="bg-[#fbfaf5] text-[#1d2142]">
           <CardHeader className="text-center space-y-2 pb-6">
-            <CardTitle className="manga-logo text-4xl"><Link to="/">AR <span>Studio</span></Link></CardTitle>
+            <CardTitle className="manga-logo text-3xl"><Link to="/">AR <span>Studio</span></Link></CardTitle>
             <CardDescription>{isSignup ? 'Create a free account: 3 AR experiences, no card needed.' : 'Sign in to manage your AR experiences.'}</CardDescription>
           </CardHeader>
           <CardContent>
@@ -61,7 +65,7 @@ export default function LoginPage({ mode }: { mode: 'login' | 'signup' }) {
                   autoComplete={isSignup ? 'new-password' : 'current-password'} />
                 {isSignup && <p className="text-[11px] text-zinc-500">At least 8 characters.</p>}
               </div>
-              <Button type="submit" disabled={busy} className="w-full" size="lg">
+              <Button type="submit" disabled={busy} className="w-full btn-red" size="lg">
                 {busy && <Loader2 className="w-4 h-4 mr-2 animate-spin" />}
                 {isSignup ? 'Create account' : 'Sign in'}
               </Button>

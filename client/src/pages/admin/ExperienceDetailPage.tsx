@@ -69,7 +69,7 @@ export default function ExperienceDetailPage() {
               <Button variant="outline" className="gap-2" onClick={() => navigator.clipboard.writeText(link).then(() => toast.success('Link copied'))}><Copy className="w-4 h-4" /> Copy</Button>
             </div>
             <div className="flex flex-wrap gap-5 items-start">
-              {qr && <img src={qr} alt="QR code for the viewer link" className="w-40 h-40 border-2 border-ink bg-white" />}
+              {qr && <img src={qr} alt="QR code for the viewer link" className="w-40 h-40 border-2 border-ink bg-[#fff]" />}
               <div className="space-y-2 text-sm">
                 <p className="text-zinc-400 max-w-xs">Print the QR next to the target image. People scan it, then point the camera at the image.</p>
                 {qr && <a href={qr} download={`${exp.slug}-qr.png`}><Button variant="outline" size="sm" className="gap-2"><Download className="w-4 h-4" /> QR code</Button></a>}{' '}

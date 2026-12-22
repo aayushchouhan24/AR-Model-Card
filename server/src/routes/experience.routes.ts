@@ -4,7 +4,7 @@ import { handle, HttpError, rateLimit, validate } from '../lib/http.js';
 import { authMiddleware } from '../middleware/auth.middleware.js';
 import { getStorage } from '../storage/index.js';
 import * as svc from '../services/experience.service.js';
-import { checkFileSize, planFor } from '../../../shared/plans.js';
+import { checkFileSize, hasAllowedExtension, limitsOf } from '../../../shared/plans.js';
 
 const router = Router();
 
@@ -42,12 +42,10 @@ const id = (p: unknown) => String(p);
 
 /* ── Public (viewer, share page, landing) ── */
 router.get('/public/showcase', handle(() => svc.showcase()));
-router.get('/public/experiences/:slug', handle(async (req) => {
-  const exp = await svc.getPublished(id(req.params.slug));
-  if (!exp) throw new HttpError(404, 'Experience not found');
-  return exp;
-}));
-router.get('/public/scan/:ownerId', handle((req) => svc.scanPack(id(req.params.ownerId))));
+// Each open is charged to the owner's monthly scans; the per-IP limit stops one visitor draining that quota.
+const openLimiter = rateLimit(20, 60_000, 'open');
+router.get('/public/experiences/:slug', openLimiter, handle((req) => svc.openPublished(id(req.params.slug))));
+router.get('/public/scan/:ownerId', openLimiter, handle((req) => svc.scanPack(id(req.params.ownerId))));
 router.post('/public/experiences/:slug/events', rateLimit(120, 60_000, 'events'), validate(eventSchema),
   handle((req) => svc.recordEvent(id(req.params.slug), req.body.type, req.body.ms)));
 
@@ -56,7 +54,7 @@ router.use(['/me', '/uploads'], authMiddleware);
 
 // Short-lived ImageKit auth so the browser uploads straight to ImageKit (bypasses the 4.5 MB function body limit).
 router.post('/uploads/sign', rateLimit(60, 60_000, 'sign'), validate(signSchema), handle(async (req) => {
-  const tooBig = checkFileSize(planFor(req.user!.role), req.body.kind, req.body.size);
+  const tooBig = checkFileSize(limitsOf(req.user!), req.body.kind, req.body.size);
   if (tooBig) throw new HttpError(413, tooBig);
   const sig = getStorage().signClientUpload(svc.uploadFolder(req.user!._id.toString(), req.body.kind));
   if (!sig) throw new HttpError(503, 'Uploads are not configured (IMAGEKIT_PUBLIC_KEY missing)');
@@ -68,9 +66,10 @@ const kindSchema = z.enum(['target', 'tracking', 'model', 'thumbnail']);
 router.post('/uploads/proxy/:kind', rateLimit(30, 60_000, 'proxy'), express.raw({ type: () => true, limit: '4400kb' }), handle(async (req) => {
   const kind = kindSchema.parse(req.params.kind);
   const body = req.body as Buffer;
-  const tooBig = checkFileSize(planFor(req.user!.role), kind, Buffer.isBuffer(body) ? body.length : 0);
+  const tooBig = checkFileSize(limitsOf(req.user!), kind, Buffer.isBuffer(body) ? body.length : 0);
   if (tooBig) throw new HttpError(413, tooBig);
   const fileName = String(req.query.name || kind).replace(/[^\w.-]/g, '_').slice(0, 80);
+  if (!hasAllowedExtension(kind, fileName)) throw new HttpError(400, `Wrong file type for ${kind}`);
   const { fileId } = await getStorage().upload(body, { folder: svc.uploadFolder(req.user!._id.toString(), kind), fileName });
   return { fileId };
 }));
