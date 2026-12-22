@@ -52,6 +52,9 @@ interface Slot {
   /** wraps `placed`; scaled for the appear/disappear pop (opacity fades made models see-through) */
   pop: THREE.Group;
   intro?: TargetIntro;
+  /** model up axis in display space, and its height range, for the build sweep */
+  up: THREE.Vector3;
+  heightRange: [number, number];
   /** mesh -> its own material, while the solid-colour stage shows */
   originals?: Map<THREE.Mesh, THREE.Material | THREE.Material[]>;
   opacity: number;
@@ -74,6 +77,7 @@ export class ARSession {
   private stopped = false;
   private clock = new THREE.Clock();
   private tmp = new THREE.Matrix4();
+  private tmpV = new THREE.Vector3();
   private state: SessionState = 'loading';
   private onPointer = (e: PointerEvent) => this.handleTap(e);
   private packBlobUrl = '';
@@ -111,6 +115,7 @@ export class ARSession {
       // Phones report DPR 3; rendering at that fill rate steals GPU time from the tracker (same GL context family).
       mindar.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
       mindar.renderer.toneMapping = THREE.ACESFilmicToneMapping;
+      mindar.renderer.localClippingEnabled = true; // the intro's build sweep
       const pmrem = new THREE.PMREMGenerator(mindar.renderer);
       mindar.scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
       pmrem.dispose();
@@ -126,7 +131,7 @@ export class ARSession {
         display.matrixAutoUpdate = false;
         display.visible = false;
         mindar.scene.add(display);
-        const slot: Slot = { experience, anchor, display, smoother: new PoseSmoother(), clips: [], clipIndex: 0, pop: new THREE.Group(), model: 'idle', opacity: 0, lastSeen: 0, foundAt: 0 };
+        const slot: Slot = { experience, anchor, display, smoother: new PoseSmoother(), clips: [], clipIndex: 0, pop: new THREE.Group(), up: new THREE.Vector3(0, 1, 0), heightRange: [0, 1], model: 'idle', opacity: 0, lastSeen: 0, foundAt: 0 };
         anchor.onTargetFound = () => {
           slot.foundAt = performance.now();
         };
@@ -212,7 +217,15 @@ export class ARSession {
       }
       slot.mixer?.update(0);
       if (slot.intro) {
-        slot.intro.morphTo(sampleModel(placed, slot.display));
+        // sample at full size: the pop scale may be mid-animation right now
+        const popScale = slot.pop.scale.x;
+        slot.pop.scale.setScalar(1);
+        slot.pop.updateMatrix();
+        slot.up.set(0, 1, 0).transformDirection(placed.matrix);
+        const sample = sampleModel(placed, slot.display, slot.up);
+        slot.pop.scale.setScalar(popScale);
+        slot.intro.morphTo(sample);
+        slot.heightRange = [sample.min ?? 0, sample.max ?? 1];
         this.setSolid(slot, true);
         placed.visible = false;
       }
@@ -223,11 +236,16 @@ export class ARSession {
       console.error(`Model failed for ${slot.experience.name}:`, err);
       const msg = (err as { response?: { data?: { message?: string } } })?.response?.data?.message;
       this.cb.onNotice?.(msg || `Could not load the model for ${slot.experience.name}.`);
-      if (slot.intro) slot.intro.points.visible = false;
+      if (slot.intro) {
+        slot.display.remove(slot.intro.points);
+        slot.intro.dispose();
+        slot.intro = undefined;
+      }
     }
   }
 
-  private solid = new THREE.MeshStandardMaterial({ color: 0xf2f0ea, roughness: 0.55, metalness: 0.05 });
+  private clip = new THREE.Plane();
+  private solid = new THREE.MeshStandardMaterial({ color: 0xf2f0ea, roughness: 0.55, metalness: 0.05, clippingPlanes: [this.clip], clipShadows: true });
 
   /** Solid-colour stage of the intro: every mesh in one material, then back to its own. */
   private setSolid(slot: Slot, on: boolean) {
@@ -277,15 +295,21 @@ export class ARSession {
         s.smoother.compose(s.display.matrix);
         s.display.matrixWorldNeedsUpdate = true;
         this.applyOpacity(s);
-        s.mixer?.update(dt / 1000);
+        if (!s.intro) s.mixer?.update(dt / 1000); // paused during the intro so the point cloud matches the pose
       }
       if (s.intro && s.intro.phase !== 'done') {
-        const phase = s.intro.update(now, s.opacity, s.smoother.scale.x);
-        if (s.placed) s.placed.visible = phase === 'solid' || phase === 'done';
+        const phase = s.intro.update(now, s.opacity, s.smoother.scale.x, this.mindar.renderer.domElement.height);
+        if (s.placed) s.placed.visible = phase === 'build' || phase === 'done';
+        if (phase === 'build') {
+          // show the solid model below the build line: plane in display space, then to world
+          const [lo, hi] = s.heightRange;
+          this.clip.set(this.tmpV.copy(s.up).negate(), lo + s.intro.sweep * (hi - lo)).applyMatrix4(s.display.matrixWorld);
+        }
         if (phase === 'done') {
           this.setSolid(s, false);
           s.display.remove(s.intro.points);
           s.intro.dispose();
+          s.intro = undefined;
         }
       }
       if (s.anchor.visible || s.opacity > 0.5) active = active ?? s;
