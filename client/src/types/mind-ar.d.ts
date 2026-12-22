@@ -1,22 +1,19 @@
 declare module 'mind-ar/dist/mindar-image-three.prod.js' {
+  // Loosely typed on purpose: the session reaches into renderer/scene/camera/controller/video.
   export class MindARThree {
     constructor(options: {
       container: HTMLElement;
       imageTargetSrc: string | string[];
+      maxTrack?: number;
+      uiLoading?: 'yes' | 'no';
+      uiScanning?: 'yes' | 'no';
+      uiError?: 'yes' | 'no';
+      filterMinCF?: number;
+      filterBeta?: number;
+      warmupTolerance?: number;
+      missTolerance?: number;
     });
-
-    renderer: import('three').WebGLRenderer;
-    scene: import('three').Scene;
-    camera: import('three').Camera;
-
-    addAnchor(targetIndex: number): {
-      group: import('three').Group;
-      onTargetFound: (() => void) | Event;
-      onTargetLost: (() => void) | Event;
-    };
-
-    start(): Promise<void>;
-    stop(): void;
+    [key: string]: any;
   }
 }
 

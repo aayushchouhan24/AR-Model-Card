@@ -1,39 +1,46 @@
 import { create } from 'zustand';
+import type { MeResponse, User } from '@shared/types';
 import * as authApi from '../api/auth.api';
+import { TOKEN_KEY } from '../api/client';
 
 interface AuthState {
   token: string | null;
-  isAuthenticated: boolean;
-  isLoading: boolean;
+  user: User | null;
+  me: MeResponse | null;
   login: (email: string, password: string) => Promise<void>;
+  signup: (email: string, password: string, name: string) => Promise<void>;
+  refresh: () => Promise<void>;
   logout: () => void;
-  checkAuth: () => void;
 }
 
 export const useAuthStore = create<AuthState>((set) => ({
-  token: localStorage.getItem('ar-studio-token'),
-  isAuthenticated: !!localStorage.getItem('ar-studio-token'),
-  isLoading: false,
+  token: localStorage.getItem(TOKEN_KEY),
+  user: null,
+  me: null,
 
   login: async (email, password) => {
-    set({ isLoading: true });
+    const { token, user } = await authApi.login(email, password);
+    localStorage.setItem(TOKEN_KEY, token);
+    set({ token, user });
+  },
+
+  signup: async (email, password, name) => {
+    const { token, user } = await authApi.signup(email, password, name);
+    localStorage.setItem(TOKEN_KEY, token);
+    set({ token, user });
+  },
+
+  refresh: async () => {
     try {
-      const result = await authApi.login(email, password);
-      localStorage.setItem('ar-studio-token', result.token);
-      set({ token: result.token, isAuthenticated: true, isLoading: false });
+      const me = await authApi.me();
+      set({ me, user: me.user });
     } catch {
-      set({ isLoading: false });
-      throw new Error('Invalid credentials');
+      set({ token: localStorage.getItem(TOKEN_KEY) });
     }
   },
 
   logout: () => {
-    localStorage.removeItem('ar-studio-token');
-    set({ token: null, isAuthenticated: false });
-  },
-
-  checkAuth: () => {
-    const token = localStorage.getItem('ar-studio-token');
-    set({ token, isAuthenticated: !!token });
+    localStorage.removeItem(TOKEN_KEY);
+    set({ token: null, user: null, me: null });
   },
 }));
