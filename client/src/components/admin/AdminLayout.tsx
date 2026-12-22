@@ -8,18 +8,18 @@ interface AdminLayoutProps {
 }
 
 const navItems = [
-  { path: '/admin', label: 'Dashboard', icon: LayoutDashboard },
-  { path: '/admin/experiences/new', label: 'Create', icon: PlusCircle },
+  { path: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
+  { path: '/dashboard/new', label: 'Create', icon: PlusCircle },
 ];
 
 export default function AdminLayout({ children, noScroll = false }: AdminLayoutProps) {
   const location = useLocation();
   const navigate = useNavigate();
-  const { logout } = useAuthStore();
+  const { logout, user } = useAuthStore();
 
   function handleLogout() {
     logout();
-    navigate('/admin/login');
+    navigate('/login');
   }
 
   return (
@@ -34,7 +34,7 @@ export default function AdminLayout({ children, noScroll = false }: AdminLayoutP
 
         <nav className="flex-1 px-4 mt-4 space-y-2">
           {navItems.map((item) => {
-            const isActive = location.pathname === item.path || (item.path !== '/admin' && location.pathname.startsWith(item.path));
+            const isActive = location.pathname === item.path || (item.path !== '/dashboard' && location.pathname.startsWith(item.path));
             const Icon = item.icon;
             return (
               <Link
@@ -67,11 +67,11 @@ export default function AdminLayout({ children, noScroll = false }: AdminLayoutP
           
           <div className="flex items-center gap-3 px-4 py-2 border-t border-white/5 pt-4">
             <div className="w-9 h-9 rounded-full bg-manga-red flex items-center justify-center text-sm font-bold text-white shrink-0">
-              A
+              {(user?.name || user?.email || '?')[0].toUpperCase()}
             </div>
             <div className="flex-1 min-w-0">
-              <div className="text-sm font-semibold text-white truncate">admin</div>
-              <div className="text-xs text-zinc-500 truncate">Administrator</div>
+              <div className="text-sm font-semibold text-white truncate">{user?.name || user?.email || 'Account'}</div>
+              <div className="text-xs text-zinc-500 truncate">{user?.role === 'admin' ? 'Admin · unlimited' : 'Free plan'}</div>
             </div>
             <ChevronDown className="w-4 h-4 text-zinc-500 shrink-0" />
           </div>
@@ -86,7 +86,7 @@ export default function AdminLayout({ children, noScroll = false }: AdminLayoutP
       {/* Mobile Bottom Navigation */}
       <div className="ink-panel md:hidden fixed bottom-0 left-0 right-0 h-16 bg-[#0b0b10] border-t-4 border-black z-50 flex items-center justify-around px-2">
         {navItems.map((item) => {
-          const isActive = location.pathname === item.path || (item.path !== '/admin' && location.pathname.startsWith(item.path));
+          const isActive = location.pathname === item.path || (item.path !== '/dashboard' && location.pathname.startsWith(item.path));
           const Icon = item.icon;
           return (
             <Link key={item.path} to={item.path} className={`flex flex-col items-center justify-center w-16 h-full transition-colors ${isActive ? 'text-manga-red' : 'text-zinc-400 hover:text-white'}`}>

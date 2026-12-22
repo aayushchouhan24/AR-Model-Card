@@ -1,3 +1,4 @@
+import axios from 'axios';
 import apiClient from './client';
 import type { ApiResponse, FileKind, UploadSignature } from '@shared/types';
 
@@ -6,8 +7,19 @@ import type { ApiResponse, FileKind, UploadSignature } from '@shared/types';
  * using short-lived auth signed by the API. Resolves to the ImageKit fileId.
  */
 export async function uploadToImageKit(kind: FileKind, file: Blob, fileName: string, onProgress?: (pct: number) => void): Promise<string> {
-  const { data } = await apiClient.post<ApiResponse<UploadSignature>>('/uploads/sign', { kind, size: file.size });
-  const sig = data.data;
+  let sig: UploadSignature;
+  try {
+    sig = (await apiClient.post<ApiResponse<UploadSignature>>('/uploads/sign', { kind, size: file.size })).data.data;
+  } catch (err) {
+    if (!(axios.isAxiosError(err) && err.response?.status === 503)) throw err;
+    // Direct uploads not configured on this server: send the file through the API instead.
+    const { data } = await apiClient.post<ApiResponse<{ fileId: string }>>(`/uploads/proxy/${kind}`, file, {
+      params: { name: fileName },
+      headers: { 'Content-Type': 'application/octet-stream' },
+      onUploadProgress: (e) => e.total && onProgress?.(Math.round((e.loaded / e.total) * 100)),
+    });
+    return data.data.fileId;
+  }
   const form = new FormData();
   form.append('file', file, fileName);
   form.append('fileName', fileName);

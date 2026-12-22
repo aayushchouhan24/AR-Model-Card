@@ -1,4 +1,4 @@
-import { Router } from 'express';
+import express, { Router } from 'express';
 import { z } from 'zod';
 import { handle, HttpError, rateLimit, validate } from '../lib/http.js';
 import { authMiddleware } from '../middleware/auth.middleware.js';
@@ -61,6 +61,18 @@ router.post('/uploads/sign', rateLimit(60, 60_000, 'sign'), validate(signSchema)
   const sig = getStorage().signClientUpload(svc.uploadFolder(req.user!._id.toString(), req.body.kind));
   if (!sig) throw new HttpError(503, 'Uploads are not configured (IMAGEKIT_PUBLIC_KEY missing)');
   return sig;
+}));
+
+// Fallback when IMAGEKIT_PUBLIC_KEY is unset: the file passes through this function (Vercel caps a body at 4.5 MB).
+const kindSchema = z.enum(['target', 'tracking', 'model', 'thumbnail']);
+router.post('/uploads/proxy/:kind', rateLimit(30, 60_000, 'proxy'), express.raw({ type: () => true, limit: '4400kb' }), handle(async (req) => {
+  const kind = kindSchema.parse(req.params.kind);
+  const body = req.body as Buffer;
+  const tooBig = checkFileSize(planFor(req.user!.role), kind, Buffer.isBuffer(body) ? body.length : 0);
+  if (tooBig) throw new HttpError(413, tooBig);
+  const fileName = String(req.query.name || kind).replace(/[^\w.-]/g, '_').slice(0, 80);
+  const { fileId } = await getStorage().upload(body, { folder: svc.uploadFolder(req.user!._id.toString(), kind), fileName });
+  return { fileId };
 }));
 
 router.get('/me/stats', handle((req) => svc.stats(req.user!)));

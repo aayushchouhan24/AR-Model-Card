@@ -1,7 +1,9 @@
-import { useEffect, useState, Suspense } from 'react';
+import { useEffect, useMemo, useState, Suspense } from 'react';
 import { Canvas } from '@react-three/fiber';
 import { OrbitControls, Environment, useGLTF, useAnimations } from '@react-three/drei';
 import * as THREE from 'three';
+import type { Experience } from '@shared/types';
+import { DRACO_PATH, normalizeModel } from '../../ar/model';
 
 interface ModelProps {
   url: string;
@@ -10,10 +12,13 @@ interface ModelProps {
   position: [number, number, number];
   animation?: string;
   loop?: boolean;
+  fit: Experience['fit'];
 }
 
-function Model({ url, scale, rotation, position, animation, loop }: ModelProps) {
-  const { scene, animations } = useGLTF(url, 'https://www.gstatic.com/draco/versioned/decoders/1.5.7/');
+function Model({ url, scale, rotation, position, animation, loop, fit }: ModelProps) {
+  const { scene, animations } = useGLTF(url, DRACO_PATH);
+  // same normalisation as the AR viewer, so the preview matches what scanners see
+  const fitted = useMemo(() => normalizeModel(scene, fit), [scene, fit]);
   const { actions } = useAnimations(animations, scene);
 
   useEffect(() => {
@@ -27,7 +32,7 @@ function Model({ url, scale, rotation, position, animation, loop }: ModelProps) 
 
   return (
     <group position={position} rotation={rotation} scale={scale}>
-      <primitive object={scene} />
+      <primitive object={fitted} />
     </group>
   );
 }
@@ -37,8 +42,7 @@ function TargetPlane({ url }: { url: string }) {
   const [aspect, setAspect] = useState(1);
 
   useEffect(() => {
-    const loader = new THREE.TextureLoader();
-    loader.load(url, (tex) => {
+    new THREE.TextureLoader().load(url, (tex) => {
       tex.colorSpace = THREE.SRGBColorSpace;
       setTexture(tex);
       setAspect(tex.image.width / tex.image.height);
@@ -46,12 +50,11 @@ function TargetPlane({ url }: { url: string }) {
   }, [url]);
 
   if (!texture) return null;
-
+  // MindAR's target space: the image lies in the XY plane, 1 unit wide, +Z points out of the card.
   return (
-    <mesh position={[0, 0, 0]}>
-      {/* Target plane base width is 1 unit. Height is scaled by aspect ratio. */}
+    <mesh>
       <planeGeometry args={[1, 1 / aspect]} />
-      <meshBasicMaterial map={texture} side={THREE.DoubleSide} transparent opacity={0.6} />
+      <meshBasicMaterial map={texture} side={THREE.DoubleSide} transparent opacity={0.85} />
     </mesh>
   );
 }
@@ -70,76 +73,48 @@ interface LivePreviewProps {
   positionZ: number;
   defaultAnimation: string;
   loopAnimation: boolean;
+  fit: Experience['fit'];
 }
 
-export default function LivePreview({
-  targetImage,
-  modelFile,
-  fallbackTargetUrl,
-  fallbackModelUrl,
-  scale,
-  rotationX,
-  rotationY,
-  rotationZ,
-  positionX,
-  positionY,
-  positionZ,
-  defaultAnimation,
-  loopAnimation
-}: LivePreviewProps) {
-  const [modelUrl, setModelUrl] = useState<string | null>(null);
-  const [targetUrl, setTargetUrl] = useState<string | null>(null);
-
+/** Object URL for a picked file, else the saved URL. */
+function useFileUrl(file: File | null, fallback?: string) {
+  const [url, setUrl] = useState<string | null>(null);
   useEffect(() => {
-    if (modelFile) {
-      const url = URL.createObjectURL(modelFile);
-      setModelUrl(url);
-      return () => URL.revokeObjectURL(url);
-    } else if (fallbackModelUrl) {
-      setModelUrl(fallbackModelUrl);
-    } else {
-      setModelUrl(null);
-    }
-  }, [modelFile, fallbackModelUrl]);
+    if (!file) return setUrl(fallback ?? null);
+    const u = URL.createObjectURL(file);
+    setUrl(u);
+    return () => URL.revokeObjectURL(u);
+  }, [file, fallback]);
+  return url;
+}
 
-  useEffect(() => {
-    if (targetImage) {
-      const url = URL.createObjectURL(targetImage);
-      setTargetUrl(url);
-      return () => URL.revokeObjectURL(url);
-    } else if (fallbackTargetUrl) {
-      setTargetUrl(fallbackTargetUrl);
-    } else {
-      setTargetUrl(null);
-    }
-  }, [targetImage, fallbackTargetUrl]);
+export default function LivePreview(p: LivePreviewProps) {
+  const modelUrl = useFileUrl(p.modelFile, p.fallbackModelUrl);
+  const targetUrl = useFileUrl(p.targetImage, p.fallbackTargetUrl);
+  const d = THREE.MathUtils.degToRad;
 
   return (
     <div className="ink-panel w-full h-full relative cursor-grab active:cursor-grabbing bg-[#111]">
-      <Canvas camera={{ position: [0, 0, 2], fov: 45 }}>
+      {/* looking down at the card from in front, like a phone held over it */}
+      <Canvas camera={{ position: [0, -1.3, 1.5], fov: 45 }}>
         <ambientLight intensity={0.5} />
-        <directionalLight position={[5, 10, 7]} intensity={1.2} castShadow />
+        <directionalLight position={[5, 10, 7]} intensity={1.2} />
         <Environment preset="city" />
-        
         <Suspense fallback={null}>
           {targetUrl && <TargetPlane url={targetUrl} />}
           {modelUrl && (
-            <Model 
-              url={modelUrl} 
-              scale={scale}
-              rotation={[
-                THREE.MathUtils.degToRad(rotationX),
-                THREE.MathUtils.degToRad(rotationY),
-                THREE.MathUtils.degToRad(rotationZ)
-              ]}
-              position={[positionX, positionY, positionZ]}
-              animation={defaultAnimation}
-              loop={loopAnimation}
+            <Model
+              url={modelUrl}
+              scale={p.scale}
+              rotation={[d(p.rotationX), d(p.rotationY), d(p.rotationZ)]}
+              position={[p.positionX, p.positionY, p.positionZ]}
+              animation={p.defaultAnimation}
+              loop={p.loopAnimation}
+              fit={p.fit}
             />
           )}
         </Suspense>
-        
-        <OrbitControls makeDefault enablePan={true} enableZoom={true} />
+        <OrbitControls makeDefault />
       </Canvas>
     </div>
   );

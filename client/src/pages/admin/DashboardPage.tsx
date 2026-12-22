@@ -1,175 +1,106 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { AnimatePresence } from 'framer-motion';
 import toast from 'react-hot-toast';
-import { useExperienceStore } from '../../stores/experience.store';
+import { Plus, ScanLine } from 'lucide-react';
+import type { Experience } from '@shared/types';
+import { deleteExperience, getMyExperiences, getStats } from '../../api/experiences.api';
+import { apiError } from '../../api/client';
+import { useAuthStore } from '../../stores/auth.store';
 import AdminLayout from '../../components/admin/AdminLayout';
 import ExperienceCard from '../../components/admin/ExperienceCard';
 import StatsCard from '../../components/admin/StatsCard';
 import { Button } from '../../components/ui/button';
-import { Plus, Search, Filter, ChevronLeft, ChevronRight } from 'lucide-react';
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "../../components/ui/dialog";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '../../components/ui/dialog';
+
+type Stats = Awaited<ReturnType<typeof getStats>>;
 
 export default function DashboardPage() {
-  const { experiences, isLoading, stats, fetchExperiences, fetchStats, deleteExperience, updateExperience } = useExperienceStore();
-  const [deleteTarget, setDeleteTarget] = useState<string | null>(null);
+  const { me, user, refresh } = useAuthStore();
+  const [list, setList] = useState<Experience[] | null>(null);
+  const [stats, setStats] = useState<Stats | null>(null);
+  const [search, setSearch] = useState('');
+  const [deleteTarget, setDeleteTarget] = useState<Experience | null>(null);
 
-  useEffect(() => {
-    fetchExperiences();
-    fetchStats();
-  }, [fetchExperiences, fetchStats]);
+  const load = () => {
+    getMyExperiences().then(setList, (err) => { setList([]); toast.error(apiError(err, 'Could not load experiences')); });
+    getStats().then(setStats, () => {});
+    refresh();
+  };
+  useEffect(load, [refresh]);
 
-  async function handleDelete() {
+  async function confirmDelete() {
     if (!deleteTarget) return;
     try {
-      await deleteExperience(deleteTarget);
-      toast.success('Experience deleted');
-      fetchStats();
-    } catch {
-      toast.error('Failed to delete');
+      await deleteExperience(deleteTarget._id);
+      toast.success('Deleted');
+      load();
+    } catch (err) {
+      toast.error(apiError(err, 'Could not delete'));
     } finally {
       setDeleteTarget(null);
     }
   }
 
-  async function handleTogglePublish(id: string, published: boolean) {
-    try {
-      const formData = new FormData();
-      formData.append('published', String(published));
-      await updateExperience(id, formData);
-      toast.success(published ? 'Published!' : 'Unpublished');
-    } catch {
-      toast.error('Failed to update');
-    }
-  }
+  const limit = me?.limits.experiences;
+  const used = me?.usage.experiences ?? list?.length ?? 0;
+  const atLimit = limit !== undefined && used >= limit;
+  const shown = (list ?? []).filter((e) => e.name.toLowerCase().includes(search.trim().toLowerCase()));
 
   return (
     <AdminLayout noScroll>
-      {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-8 shrink-0">
         <div>
-          <h2 className="text-3xl font-bold tracking-tight text-white">Dashboard</h2>
-          <p className="text-zinc-400 mt-1">Manage your AR experiences and view metrics</p>
+          <h2 className="text-3xl font-bold tracking-tight">Dashboard</h2>
+          <p className="text-zinc-400 mt-1">{limit !== undefined ? `${used} of ${limit} experiences used on your plan.` : 'Your AR experiences.'}</p>
         </div>
-        <Link to="/admin/experiences/new">
-          <Button className="btn-gradient gap-2 font-medium rounded-xl px-4 py-2 w-full sm:w-auto">
-            <Plus className="w-4 h-4" />
-            Create New Experience
-          </Button>
-        </Link>
+        <div className="flex gap-3">
+          {user && <a href={`#/scan/${user.id}`} target="_blank" rel="noreferrer"><Button variant="outline" className="gap-2"><ScanLine className="w-4 h-4" /> Scan page</Button></a>}
+          {atLimit
+            ? <Button disabled title="Delete an experience to make room">Plan limit reached</Button>
+            : <Link to="/dashboard/new"><Button className="gap-2"><Plus className="w-4 h-4" /> New experience</Button></Link>}
+        </div>
       </div>
 
-      {/* Stats */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4 md:gap-6 mb-8 md:mb-10 shrink-0">
-        <StatsCard
-          label="Total Experiences"
-          value={stats?.totalExperiences ?? experiences.length}
-          icon="🎯"
-        />
-        <StatsCard
-          label="Total Detections"
-          value={stats?.totalDetections ?? 0}
-          icon="📱"
-        />
-        <StatsCard
-          label="Avg. Detection Time"
-          value={stats?.avgDetectionTime ? `${(stats.avgDetectionTime / 1000).toFixed(1)}s` : '1.1s'}
-          icon="⏱️"
-        />
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 md:gap-6 mb-8 shrink-0">
+        <StatsCard label="Experiences" value={stats?.totalExperiences ?? used} icon="🎯" subtext="All you own" />
+        <StatsCard label="Views" value={stats?.totalViews ?? 0} icon="📱" subtext="Viewer opened" />
+        <StatsCard label="Avg. time tracked" value={stats?.avgDetectionTime ? `${(stats.avgDetectionTime / 1000).toFixed(1)}s` : '–'} icon="⏱️" subtext={`${stats?.totalDetections ?? 0} scans`} />
       </div>
 
-      {/* Experience grid wrapped in large rounded panel */}
-      <div className="bg-card manga-panel border border-white/5 rounded-2xl p-4 md:p-6 flex flex-col flex-1 min-h-0">
-        <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-4 mb-6 shrink-0">
-          <h3 className="text-xl font-semibold text-white">Your Experiences</h3>
-          <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
-            <div className="relative flex-1 sm:flex-none">
-              <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-zinc-500" />
-              <input
-                type="text"
-                placeholder="Search experiences..."
-                className="bg-card border border-white/8 rounded-xl pl-10 pr-4 py-3 text-sm text-white focus:outline-none focus:ring-2 focus:ring-manga-red w-full sm:w-72 placeholder:text-zinc-500 shadow-sm"
-              />
-            </div>
-            <Button variant="outline" className="border-white/10 text-zinc-300 hover:bg-white/5 hover:text-white gap-2 bg-transparent justify-center">
-              <Filter className="w-4 h-4" />
-              Filter
-            </Button>
-          </div>
+      <div className="bg-card manga-panel rounded-2xl p-4 md:p-6 flex flex-col flex-1 min-h-0">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6 shrink-0">
+          <h3 className="text-xl font-semibold">Your experiences</h3>
+          <input type="search" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search by name" aria-label="Search experiences"
+            className="bg-card border-2 border-ink rounded px-4 py-2.5 text-sm w-full sm:w-72" />
         </div>
-
         <div className="flex-1 overflow-y-auto min-h-0 pr-2 custom-scrollbar">
-          {isLoading ? (
-            <div className="flex justify-center py-20">
-              <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-zinc-500"></div>
+          {list === null ? (
+            <div className="flex justify-center py-20"><div className="animate-spin rounded-full h-8 w-8 border-b-2 border-zinc-500" /></div>
+          ) : !list.length ? (
+            <div className="text-center py-20 border-2 border-dashed border-ink rounded">
+              <h3 className="text-lg font-semibold mb-2">No experiences yet</h3>
+              <p className="text-zinc-400 text-sm mb-5">Create one in under a minute with the demo image and model.</p>
+              <Link to="/dashboard/new"><Button>Create your first experience</Button></Link>
             </div>
-          ) : experiences.length === 0 ? (
-            <div className="text-center py-20 border border-dashed border-white/10 rounded-xl">
-              <div className="w-16 h-16 mx-auto mb-4 bg-zinc-900 rounded-full flex items-center justify-center">
-                <span className="text-3xl">✨</span>
-              </div>
-              <h3 className="text-lg font-semibold text-white mb-2">No experiences yet</h3>
-              <p className="text-zinc-400 text-sm">Create your first AR experience to get started.</p>
-            </div>
+          ) : !shown.length ? (
+            <p className="text-center py-20 text-zinc-400">Nothing matches "{search}".</p>
           ) : (
-            <>
-              <div className="space-y-6">
-                <div className="grid grid-cols-1 gap-6">
-                  <AnimatePresence>
-                    {experiences.map((exp) => (
-                      <ExperienceCard
-                        key={exp._id}
-                        experience={exp}
-                        onDelete={setDeleteTarget}
-                        onTogglePublish={handleTogglePublish}
-                      />
-                    ))}
-                  </AnimatePresence>
-                </div>
-                <div className="flex items-center justify-between mt-6 pt-4 border-t border-white/5">
-                  <p className="text-sm text-zinc-400">
-                    Showing {experiences.length} of {experiences.length} experience{experiences.length !== 1 ? 's' : ''}
-                  </p>
-                  <div className="flex items-center gap-2">
-                    <Button variant="outline" size="icon" className="w-8 h-8 rounded bg-transparent border-white/5 text-zinc-400 hover:bg-white/5 hover:text-white">
-                      <ChevronLeft className="w-4 h-4" />
-                    </Button>
-                    <Button variant="outline" size="icon" className="w-8 h-8 rounded bg-zinc-800 border-white/10 text-white">
-                      1
-                    </Button>
-                    <Button variant="outline" size="icon" className="w-8 h-8 rounded bg-transparent border-white/5 text-zinc-400 hover:bg-white/5 hover:text-white">
-                      <ChevronRight className="w-4 h-4" />
-                    </Button>
-                  </div>
-                </div>
-              </div>
-            </>
+            <div className="grid grid-cols-1 gap-6">
+              {shown.map((e) => <ExperienceCard key={e._id} experience={e} onDelete={() => setDeleteTarget(e)} />)}
+            </div>
           )}
         </div>
       </div>
 
       <Dialog open={!!deleteTarget} onOpenChange={(open) => !open && setDeleteTarget(null)}>
-        <DialogContent className="bg-zinc-950 border border-white/10 text-white">
+        <DialogContent>
           <DialogHeader>
-            <DialogTitle>Delete Experience</DialogTitle>
-            <DialogDescription className="text-zinc-400">
-              Are you sure you want to delete this experience? This action cannot be undone.
-            </DialogDescription>
+            <DialogTitle>Delete "{deleteTarget?.name}"?</DialogTitle>
+            <DialogDescription>Its files and stats are removed and its link stops working. This cannot be undone.</DialogDescription>
           </DialogHeader>
           <DialogFooter>
-            <Button variant="outline" className="border-white/10 text-zinc-300 hover:bg-white/5 hover:text-white" onClick={() => setDeleteTarget(null)}>
-              Cancel
-            </Button>
-            <Button variant="outline" className="bg-zinc-800 hover:bg-zinc-700 text-white border border-white/5" onClick={handleDelete}>
-              Delete
-            </Button>
+            <Button variant="outline" onClick={() => setDeleteTarget(null)}>Cancel</Button>
+            <Button onClick={confirmDelete}>Delete</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
