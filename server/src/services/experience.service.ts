@@ -1,185 +1,171 @@
-import { ExperienceModel, type IExperience } from '../models/experience.model.js';
+import { Types } from 'mongoose';
+import { DailyStatModel, ExperienceModel, type IExperience } from '../models/experience.model.js';
+import { UserModel, type IUser } from '../models/user.model.js';
 import { getStorage } from '../storage/index.js';
+import { HttpError } from '../lib/http.js';
+import { rebuildScanPack } from './scan-pack.service.js';
+import { canCreateExperience, checkFileSize, planFor, PLANS, type FileKind } from '../../../shared/plans.js';
+import type { ExperienceAnalytics, ExperiencePayload, ScanPack, UploadedFiles } from '../../../shared/types/index.js';
 
-interface FileSet {
-  targetImage?: Express.Multer.File;
-  trackingFile?: Express.Multer.File;
-  modelFile?: Express.Multer.File;
-  thumbnail?: Express.Multer.File;
-}
+/** ImageKit folder a user's uploads of one kind must live in. */
+export const uploadFolder = (userId: string, kind: FileKind) => `u/${userId}/${kind}`;
 
-interface CreateInput {
-  name: string;
-  scale?: number;
-  rotationX?: number;
-  rotationY?: number;
-  rotationZ?: number;
-  positionX?: number;
-  positionY?: number;
-  positionZ?: number;
-  defaultAnimation?: string;
-  loopAnimation?: boolean;
-  published?: boolean;
-}
+const FIELD: Record<FileKind, { url: keyof IExperience; id: keyof IExperience }> = {
+  target: { url: 'targetImageUrl', id: 'targetImageFileId' },
+  tracking: { url: 'trackingFileUrl', id: 'trackingFileFileId' },
+  model: { url: 'modelFileUrl', id: 'modelFileFileId' },
+  thumbnail: { url: 'thumbnailUrl', id: 'thumbnailFileId' },
+};
 
-async function uploadFile(file: Express.Multer.File, folder: string) {
+/**
+ * Checks that each uploaded fileId exists in ImageKit inside this user's folder for that kind and fits the plan.
+ * Returns verified URLs. On any failure, deletes the files the client just uploaded (they are useless now).
+ */
+async function verifyFiles(user: IUser, files: UploadedFiles) {
   const storage = getStorage();
-  return storage.upload(file.buffer, {
-    folder,
-    fileName: `${Date.now()}-${file.originalname}`,
-    mimeType: file.mimetype,
-  });
-}
-
-export async function createExperience(input: CreateInput, files: FileSet): Promise<IExperience> {
-  if (!files.targetImage || !files.trackingFile || !files.modelFile) {
-    throw new Error('targetImage, trackingFile, and modelFile are required');
+  const plan = planFor(user.role);
+  const entries = Object.entries(files).filter(([, id]) => id) as [FileKind, string][];
+  const out: Partial<Record<FileKind, { url: string; fileId: string }>> = {};
+  try {
+    await Promise.all(entries.map(async ([kind, fileId]) => {
+      const d = await storage.details(fileId);
+      if (!d || !d.filePath.startsWith(`/ar-studio/${uploadFolder(user._id.toString(), kind)}/`)) throw new HttpError(400, `Unknown ${kind} upload`);
+      const tooBig = checkFileSize(plan, kind, d.size);
+      if (tooBig) throw new HttpError(413, tooBig);
+      out[kind] = { url: d.url, fileId: d.fileId };
+    }));
+  } catch (err) {
+    // only delete files that really are this user's; a foreign fileId must never be deleted
+    await Promise.allSettled(Object.values(out).map((f) => storage.delete(f!.fileId)));
+    throw err;
   }
+  return out;
+}
 
-  const [targetResult, trackingResult, modelResult] = await Promise.all([
-    uploadFile(files.targetImage, 'targets'),
-    uploadFile(files.trackingFile, 'tracking'),
-    uploadFile(files.modelFile, 'models'),
-  ]);
+/** Loads an experience the user may manage (owner, or admin). */
+export async function findManaged(user: IUser, id: string): Promise<IExperience> {
+  if (!Types.ObjectId.isValid(id)) throw new HttpError(404, 'Experience not found');
+  const exp = await ExperienceModel.findById(id);
+  if (!exp || (user.role !== 'admin' && !exp.owner?.equals(user._id))) throw new HttpError(404, 'Experience not found');
+  return exp;
+}
 
-  let thumbnailResult = { url: '', fileId: '' };
-  if (files.thumbnail) {
-    thumbnailResult = await uploadFile(files.thumbnail, 'thumbnails');
+export function listOwned(user: IUser) {
+  return ExperienceModel.find({ owner: user._id }).sort({ createdAt: -1 });
+}
+
+export async function create(user: IUser, input: ExperiencePayload): Promise<IExperience> {
+  const count = await ExperienceModel.countDocuments({ owner: user._id });
+  if (!canCreateExperience(planFor(user.role), count)) {
+    throw new HttpError(403, `Your plan allows ${PLANS[planFor(user.role)].experiences} experiences. Delete one to create another.`);
   }
-
-  const experience = await ExperienceModel.create({
-    name: input.name,
-    targetImageUrl: targetResult.url,
-    targetImageFileId: targetResult.fileId,
-    trackingFileUrl: trackingResult.url,
-    trackingFileFileId: trackingResult.fileId,
-    modelFileUrl: modelResult.url,
-    modelFileFileId: modelResult.fileId,
-    thumbnailUrl: thumbnailResult.url,
-    thumbnailFileId: thumbnailResult.fileId,
-    scale: input.scale ?? 1,
-    rotationX: input.rotationX ?? 0,
-    rotationY: input.rotationY ?? 0,
-    rotationZ: input.rotationZ ?? 0,
-    positionX: input.positionX ?? 0,
-    positionY: input.positionY ?? 0,
-    positionZ: input.positionZ ?? 0,
-    defaultAnimation: input.defaultAnimation ?? '',
-    loopAnimation: input.loopAnimation ?? true,
-    published: input.published ?? false,
-  });
-
-  return experience;
-}
-
-export async function getAllExperiences(publishedOnly = false): Promise<IExperience[]> {
-  const filter = publishedOnly ? { published: true } : {};
-  return ExperienceModel.find(filter).sort({ createdAt: -1 });
-}
-
-export async function getExperienceBySlug(slug: string): Promise<IExperience | null> {
-  return ExperienceModel.findOne({ slug });
-}
-
-export async function getExperienceById(id: string): Promise<IExperience | null> {
-  return ExperienceModel.findById(id);
-}
-
-export async function updateExperience(
-  id: string,
-  input: Partial<CreateInput>,
-  files?: FileSet,
-): Promise<IExperience | null> {
-  const experience = await ExperienceModel.findById(id);
-  if (!experience) return null;
-
-  const storage = getStorage();
-
-  if (files?.targetImage) {
-    if (experience.targetImageFileId) {
-      await storage.delete(experience.targetImageFileId).catch(() => {});
-    }
-    const result = await uploadFile(files.targetImage, 'targets');
-    experience.targetImageUrl = result.url;
-    experience.targetImageFileId = result.fileId;
+  const files = await verifyFiles(user, input.files ?? {});
+  const { files: _f, ...fields } = input;
+  const doc: Record<string, unknown> = { ...fields, owner: user._id, fit: 'auto' };
+  for (const [kind, f] of Object.entries(files) as [FileKind, { url: string; fileId: string }][]) {
+    doc[FIELD[kind].url] = f.url;
+    doc[FIELD[kind].id] = f.fileId;
   }
-
-  if (files?.trackingFile) {
-    if (experience.trackingFileFileId) {
-      await storage.delete(experience.trackingFileFileId).catch(() => {});
-    }
-    const result = await uploadFile(files.trackingFile, 'tracking');
-    experience.trackingFileUrl = result.url;
-    experience.trackingFileFileId = result.fileId;
+  let exp: IExperience;
+  try {
+    exp = await ExperienceModel.create(doc);
+  } catch (err) {
+    await Promise.allSettled(Object.values(files).map((f) => getStorage().delete(f!.fileId)));
+    throw err;
   }
-
-  if (files?.modelFile) {
-    if (experience.modelFileFileId) {
-      await storage.delete(experience.modelFileFileId).catch(() => {});
-    }
-    const result = await uploadFile(files.modelFile, 'models');
-    experience.modelFileUrl = result.url;
-    experience.modelFileFileId = result.fileId;
-  }
-
-  if (files?.thumbnail) {
-    if (experience.thumbnailFileId) {
-      await storage.delete(experience.thumbnailFileId).catch(() => {});
-    }
-    const result = await uploadFile(files.thumbnail, 'thumbnails');
-    experience.thumbnailUrl = result.url;
-    experience.thumbnailFileId = result.fileId;
-  }
-
-  /* Apply scalar field updates */
-  const scalarFields = [
-    'name', 'scale', 'rotationX', 'rotationY', 'rotationZ',
-    'positionX', 'positionY', 'positionZ', 'defaultAnimation',
-    'loopAnimation', 'published',
-  ] as const;
-
-  for (const field of scalarFields) {
-    if (input[field] !== undefined) {
-      (experience as any)[field] = input[field];
-    }
-  }
-
-  await experience.save();
-  return experience;
+  if (exp.published) await rebuildScanPack(user._id);
+  return exp;
 }
 
-export async function deleteExperience(id: string): Promise<boolean> {
-  const experience = await ExperienceModel.findById(id);
-  if (!experience) return false;
-
-  const storage = getStorage();
-  const fileIds = [
-    experience.targetImageFileId,
-    experience.trackingFileFileId,
-    experience.modelFileFileId,
-    experience.thumbnailFileId,
-  ].filter(Boolean);
-
-  await Promise.allSettled(fileIds.map((fid) => storage.delete(fid)));
-  await ExperienceModel.findByIdAndDelete(id);
-
-  return true;
+export async function update(user: IUser, id: string, input: ExperiencePayload): Promise<IExperience> {
+  const exp = await findManaged(user, id);
+  const files = await verifyFiles(user, input.files ?? {});
+  const replaced: string[] = [];
+  for (const [kind, f] of Object.entries(files) as [FileKind, { url: string; fileId: string }][]) {
+    const oldId = exp.get(FIELD[kind].id) as string;
+    if (oldId) replaced.push(oldId);
+    exp.set(FIELD[kind].url, f.url);
+    exp.set(FIELD[kind].id, f.fileId);
+  }
+  const { files: _f, ...fields } = input;
+  const wasPublished = exp.published;
+  exp.set(fields);
+  await exp.save();
+  await Promise.allSettled(replaced.map((fid) => getStorage().delete(fid)));
+  if (wasPublished !== exp.published || (exp.published && files.tracking)) await rebuildScanPack(exp.owner);
+  return exp;
 }
 
-export async function recordDetection(id: string, duration: number): Promise<void> {
-  await ExperienceModel.findByIdAndUpdate(id, {
-    $inc: { detectionCount: 1, totalDetectionTime: duration },
-  });
+export async function remove(user: IUser, id: string): Promise<void> {
+  const exp = await findManaged(user, id);
+  const fileIds = [exp.targetImageFileId, exp.trackingFileFileId, exp.modelFileFileId, exp.thumbnailFileId].filter(Boolean);
+  await exp.deleteOne();
+  await DailyStatModel.deleteMany({ experience: exp._id });
+  await Promise.allSettled(fileIds.map((fid) => getStorage().delete(fid)));
+  if (exp.published) await rebuildScanPack(exp.owner);
 }
 
-export async function getStats(): Promise<{ totalExperiences: number; totalDetections: number; avgDetectionTime: number }> {
-  const experiences = await ExperienceModel.find({});
-  const totalDetections = experiences.reduce((sum, e) => sum + e.detectionCount, 0);
-  const totalTime = experiences.reduce((sum, e) => sum + e.totalDetectionTime, 0);
+/* ── Public ── */
 
+export const getPublished = (slug: string) => ExperienceModel.findOne({ slug, published: true });
+
+/** Published experiences of admin accounts: the landing-page showcase. */
+export async function showcase() {
+  const admins = await UserModel.find({ role: 'admin' }, { _id: 1 });
+  return ExperienceModel.find({ owner: { $in: admins.map((a) => a._id) }, published: true }).sort({ createdAt: -1 }).limit(24);
+}
+
+export async function scanPack(ownerId: string): Promise<ScanPack> {
+  if (!Types.ObjectId.isValid(ownerId)) throw new HttpError(404, 'Not found');
+  const user = await UserModel.findById(ownerId);
+  if (!user) throw new HttpError(404, 'Not found');
+  const ids = user.scanPack?.experienceIds ?? [];
+  const exps = await ExperienceModel.find({ _id: { $in: ids }, published: true });
+  const byId = new Map(exps.map((e) => [e._id.toString(), e]));
   return {
-    totalExperiences: experiences.length,
-    totalDetections,
-    avgDetectionTime: totalDetections > 0 ? totalTime / totalDetections : 0,
+    packUrl: user.scanPack?.url || null,
+    experiences: ids.map((i) => byId.get(i.toString())?.toJSON() ?? null) as ScanPack['experiences'],
+  };
+}
+
+const today = () => new Date().toISOString().slice(0, 10);
+
+/** Records a viewer event. `detect` carries how long the target stayed tracked. */
+export async function recordEvent(slug: string, type: 'view' | 'detect', ms = 0): Promise<void> {
+  const inc = type === 'view' ? { viewCount: 1 } : { detectionCount: 1, totalDetectionTime: ms };
+  const exp = await ExperienceModel.findOneAndUpdate({ slug, published: true }, { $inc: inc }, { projection: { _id: 1 } });
+  if (!exp) throw new HttpError(404, 'Experience not found');
+  const dinc = type === 'view' ? { views: 1 } : { detections: 1, trackedMs: ms };
+  await DailyStatModel.updateOne({ experience: exp._id, day: today() }, { $inc: dinc }, { upsert: true });
+}
+
+export async function analytics(user: IUser, id: string, days = 14): Promise<ExperienceAnalytics> {
+  const exp = await findManaged(user, id);
+  const from = new Date(Date.now() - (days - 1) * 86400_000).toISOString().slice(0, 10);
+  const rows = await DailyStatModel.find({ experience: exp._id, day: { $gte: from } }).lean();
+  const byDay = new Map(rows.map((r) => [r.day, r]));
+  const daily = Array.from({ length: days }, (_, i) => {
+    const day = new Date(Date.now() - (days - 1 - i) * 86400_000).toISOString().slice(0, 10);
+    const r = byDay.get(day);
+    return { day, views: r?.views ?? 0, detections: r?.detections ?? 0, trackedMs: r?.trackedMs ?? 0 };
+  });
+  return {
+    views: exp.viewCount,
+    detections: exp.detectionCount,
+    avgTrackedMs: exp.detectionCount ? exp.totalDetectionTime / exp.detectionCount : 0,
+    daily,
+  };
+}
+
+export async function stats(user: IUser) {
+  const [s] = await ExperienceModel.aggregate([
+    { $match: { owner: user._id } },
+    { $group: { _id: null, experiences: { $sum: 1 }, views: { $sum: { $ifNull: ['$viewCount', 0] } }, detections: { $sum: '$detectionCount' }, time: { $sum: '$totalDetectionTime' } } },
+  ]);
+  return {
+    totalExperiences: s?.experiences ?? 0,
+    totalViews: s?.views ?? 0,
+    totalDetections: s?.detections ?? 0,
+    avgDetectionTime: s?.detections ? s.time / s.detections : 0,
   };
 }

@@ -1,7 +1,9 @@
-import mongoose, { Schema, type Document } from 'mongoose';
+import mongoose, { Schema, type Document, type Types } from 'mongoose';
 import slugify from 'slugify';
 
 export interface IExperience extends Document {
+  _id: Types.ObjectId;
+  owner: Types.ObjectId;
   name: string;
   slug: string;
   targetImageUrl: string;
@@ -12,6 +14,7 @@ export interface IExperience extends Document {
   modelFileFileId: string;
   thumbnailUrl: string;
   thumbnailFileId: string;
+  fit?: 'auto' | 'raw';
   scale: number;
   rotationX: number;
   rotationY: number;
@@ -22,6 +25,7 @@ export interface IExperience extends Document {
   defaultAnimation: string;
   loopAnimation: boolean;
   published: boolean;
+  viewCount: number;
   detectionCount: number;
   totalDetectionTime: number;
   createdAt: Date;
@@ -30,6 +34,8 @@ export interface IExperience extends Document {
 
 const experienceSchema = new Schema<IExperience>(
   {
+    // Not required at schema level: docs created before multi-tenancy get an owner in seedAdmin().
+    owner: { type: Schema.Types.ObjectId, ref: 'User', index: true },
     name: { type: String, required: true, trim: true },
     slug: { type: String, unique: true, index: true },
     targetImageUrl: { type: String, required: true },
@@ -40,6 +46,8 @@ const experienceSchema = new Schema<IExperience>(
     modelFileFileId: { type: String, required: true },
     thumbnailUrl: { type: String, default: '' },
     thumbnailFileId: { type: String, default: '' },
+    // No default on purpose: legacy docs (missing) keep their raw scale.
+    fit: { type: String, enum: ['auto', 'raw'] },
     scale: { type: Number, default: 1 },
     rotationX: { type: Number, default: 0 },
     rotationY: { type: Number, default: 0 },
@@ -50,17 +58,37 @@ const experienceSchema = new Schema<IExperience>(
     defaultAnimation: { type: String, default: '' },
     loopAnimation: { type: Boolean, default: true },
     published: { type: Boolean, default: false },
+    viewCount: { type: Number, default: 0 },
     detectionCount: { type: Number, default: 0 },
     totalDetectionTime: { type: Number, default: 0 },
   },
-  { timestamps: true },
+  {
+    timestamps: true,
+    // fileIds are internal: never sent to clients
+    toJSON: { transform: (_doc, ret: Record<string, unknown>) => {
+      for (const k of ['targetImageFileId', 'trackingFileFileId', 'modelFileFileId', 'thumbnailFileId', '__v']) delete ret[k];
+      return ret;
+    } },
+  },
 );
 
 experienceSchema.pre('save', function (next) {
-  if (this.isModified('name')) {
-    this.slug = slugify(this.name, { lower: true, strict: true }) + '-' + Date.now().toString(36);
+  if (this.isNew) {
+    this.slug = (slugify(this.name, { lower: true, strict: true }) || 'experience') + '-' + Date.now().toString(36);
   }
   next();
 });
 
 export const ExperienceModel = mongoose.model<IExperience>('Experience', experienceSchema);
+
+// Per-day counters for the analytics chart.
+const dailyStatSchema = new Schema({
+  experience: { type: Schema.Types.ObjectId, ref: 'Experience', required: true },
+  day: { type: String, required: true }, // YYYY-MM-DD (UTC)
+  views: { type: Number, default: 0 },
+  detections: { type: Number, default: 0 },
+  trackedMs: { type: Number, default: 0 },
+});
+dailyStatSchema.index({ experience: 1, day: 1 }, { unique: true });
+
+export const DailyStatModel = mongoose.model('DailyStat', dailyStatSchema);

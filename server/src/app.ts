@@ -8,10 +8,11 @@ import experienceRoutes from './routes/experience.routes.js';
 const app = express();
 
 /* ── Middleware ── */
+app.set('trust proxy', 1); // Vercel / vite proxy: rate limits key on the real client IP
 app.use(helmet({ crossOriginResourcePolicy: { policy: 'cross-origin' } }));
 app.use(cors());
-app.use(express.json({ limit: '10mb' }));
-app.use(express.urlencoded({ extended: true }));
+// Files go browser -> ImageKit directly, so API bodies are small JSON only.
+app.use(express.json({ limit: '100kb', type: ['application/json', 'text/plain'] }));
 
 /* ── Routes ── */
 app.use('/api/auth', authRoutes);
@@ -20,6 +21,10 @@ app.use('/api', experienceRoutes);
 /* ── Health check ── */
 app.get('/api/health', (_req, res) => {
   res.json({ success: true, message: 'AR Studio API is running' });
+});
+
+app.use('/api', (_req, res) => {
+  res.status(404).json({ success: false, message: 'Not found' });
 });
 
 /* ── Error handler ── */

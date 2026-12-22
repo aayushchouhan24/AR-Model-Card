@@ -1,17 +1,20 @@
-export interface LoginRequest {
-  email: string;
-  password: string;
-}
+import type { PlanLimits, PlanName, Role } from '../plans';
 
-export interface LoginResponse {
-  token: string;
-  admin: {
-    id: string;
-    email: string;
-  };
-}
-
-export interface AdminUser {
+export interface User {
   id: string;
   email: string;
+  name: string;
+  role: Role;
+  plan: PlanName;
+}
+
+export interface AuthResponse {
+  token: string;
+  user: User;
+}
+
+export interface MeResponse {
+  user: User;
+  limits: PlanLimits;
+  usage: { experiences: number };
 }

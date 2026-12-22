@@ -1,23 +1,21 @@
 import type { Request, Response, NextFunction } from 'express';
+import { HttpError } from '../lib/http.js';
 
-export function errorMiddleware(err: Error, _req: Request, res: Response, _next: NextFunction): void {
+export function errorMiddleware(err: Error & { type?: string }, _req: Request, res: Response, _next: NextFunction): void {
+  if (err instanceof HttpError) {
+    res.status(err.status).json({ success: false, message: err.message });
+    return;
+  }
+  if (err.type === 'entity.too.large' || err.type === 'entity.parse.failed') {
+    res.status(400).json({ success: false, message: 'Invalid request body' });
+    return;
+  }
+  if (err.name === 'ValidationError' || err.name === 'CastError') {
+    res.status(400).json({ success: false, message: err.message });
+    return;
+  }
+
   console.error('Error:', err.message);
-
-  if (err.message.startsWith('Unsupported file type')) {
-    res.status(400).json({ success: false, message: err.message });
-    return;
-  }
-
-  if (err.name === 'ValidationError') {
-    res.status(400).json({ success: false, message: err.message });
-    return;
-  }
-
-  if (err.name === 'MulterError') {
-    res.status(400).json({ success: false, message: `Upload error: ${err.message}` });
-    return;
-  }
-
   res.status(500).json({
     success: false,
     message: process.env.NODE_ENV === 'production' ? 'Internal server error' : err.message,
