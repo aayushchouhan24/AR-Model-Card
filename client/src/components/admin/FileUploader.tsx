@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { useDropzone } from 'react-dropzone';
 import { UploadCloud, CheckCircle2 } from 'lucide-react';
 
@@ -12,6 +12,13 @@ interface FileUploaderProps {
 
 export default function FileUploader({ accept, onFileSelect, currentFile, previewUrl, id }: FileUploaderProps) {
   const [preview, setPreview] = useState<string | null>(previewUrl || null);
+  useEffect(() => {
+    if (!currentFile) return;
+    if (!currentFile.type.startsWith('image/')) return setPreview(null);
+    const url = URL.createObjectURL(currentFile);
+    setPreview(url);
+    return () => URL.revokeObjectURL(url);
+  }, [currentFile]);
 
   const onDrop = useCallback(
     (acceptedFiles: File[]) => {

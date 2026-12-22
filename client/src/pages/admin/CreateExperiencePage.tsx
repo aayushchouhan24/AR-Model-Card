@@ -48,6 +48,30 @@ export default function CreateExperiencePage() {
     }
   }
 
+  // Fills the form with the demo target (MindAR sample card) and an animated robot shipped in /demo.
+  const [loadingDemo, setLoadingDemo] = useState(false);
+  async function useDemoFiles() {
+    setLoadingDemo(true);
+    try {
+      const get = async (path: string, name: string, type: string) => {
+        const r = await fetch(import.meta.env.BASE_URL + path);
+        if (!r.ok) throw new Error(path);
+        return new File([await r.blob()], name, { type });
+      };
+      const [img, glb] = await Promise.all([get('demo/target.png', 'target.png', 'image/png'), get('demo/robot.glb', 'robot.glb', 'model/gltf-binary')]);
+      if (!name.trim()) setName('Demo: Robot on the card');
+      setTargetImage(img);
+      await handleModelSelect(glb);
+      setScale(0.1);
+      setPublished(true);
+      toast.success('Demo image and model loaded');
+    } catch {
+      toast.error('Could not load the demo files');
+    } finally {
+      setLoadingDemo(false);
+    }
+  }
+
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
 
@@ -162,6 +186,10 @@ export default function CreateExperiencePage() {
                     Target & Model Assets
                   </CardTitle>
                   <CardDescription className="text-zinc-400">Upload target trigger image and 3D animated GLB model.</CardDescription>
+                  <Button type="button" variant="outline" onClick={useDemoFiles} disabled={loadingDemo} className="mt-3 self-start gap-2">
+                    {loadingDemo && <Loader2 className="w-4 h-4 animate-spin" />}
+                    Use demo image + model
+                  </Button>
                 </CardHeader>
                 <CardContent className="p-6">
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-6">

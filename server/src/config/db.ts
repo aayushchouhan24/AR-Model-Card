@@ -3,11 +3,11 @@ import { env } from './env.js';
 
 export async function connectDB(): Promise<void> {
   try {
-    await mongoose.connect(env.MONGODB_URI);
+    await mongoose.connect(env.MONGODB_URI, { dbName: 'ar-studio' });
     console.log('✅ MongoDB connected');
   } catch (error) {
     console.error('❌ MongoDB connection failed:', error);
-    process.exit(1);
+    throw error;
   }
 
   mongoose.connection.on('error', (err) => {

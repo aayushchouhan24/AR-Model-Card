@@ -1,6 +1,7 @@
-// Demo build: any email and password signs in (nothing leaves the browser).
-import type { LoginResponse } from '@shared/types';
+import apiClient from './client';
+import type { ApiResponse, LoginResponse } from '@shared/types';
 
-export async function login(email: string, _password: string): Promise<LoginResponse> {
-  return { token: 'demo', admin: { id: 'demo', email: email || 'demo@ar.studio' } };
+export async function login(email: string, password: string): Promise<LoginResponse> {
+  const { data } = await apiClient.post<ApiResponse<LoginResponse>>('/auth/login', { email, password });
+  return data.data;
 }

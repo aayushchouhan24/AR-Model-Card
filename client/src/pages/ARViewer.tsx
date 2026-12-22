@@ -46,5 +46,21 @@ export default function ARViewer() {
     );
   }
 
-  return <ARScene experiences={experiences} />;
+  return (
+    <>
+      <ARScene experiences={experiences} />
+      {/* Gallery of published targets: point the camera at one (open it on another screen or print it) */}
+      <div className="fixed bottom-0 inset-x-0 z-50 bg-ink/90 border-t-3 border-ink p-3">
+        <p className="font-display text-paper text-sm tracking-wide mb-2 uppercase">Scan one of these targets</p>
+        <div className="flex gap-3 overflow-x-auto">
+          {experiences.map((e) => (
+            <a key={e._id} href={e.targetImageUrl} target="_blank" rel="noreferrer" className="shrink-0 border-2 border-paper bg-paper" title={e.name}>
+              <img src={`${e.targetImageUrl}?tr=h-160`} alt={e.name} className="h-20 w-auto block" />
+              <span className="block max-w-[160px] truncate px-1.5 py-0.5 text-[11px] font-bold text-ink">{e.name}</span>
+            </a>
+          ))}
+        </div>
+      </div>
+    </>
+  );
 }

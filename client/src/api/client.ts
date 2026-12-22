@@ -18,8 +18,9 @@ apiClient.interceptors.response.use(
   (error) => {
     if (error.response?.status === 401) {
       localStorage.removeItem('ar-studio-token');
-      if (window.location.pathname.startsWith('/admin') && !window.location.pathname.includes('/login')) {
-        window.location.href = '/admin/login';
+      // HashRouter: routes live in the hash
+      if (window.location.hash.startsWith('#/admin') && !window.location.hash.includes('/login')) {
+        window.location.hash = '#/admin/login';
       }
     }
     return Promise.reject(error);
