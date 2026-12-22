@@ -71,7 +71,15 @@ export default function ExperienceEditorPage() {
     setDefaultAnimation(e?.defaultAnimation ?? ''); setLoopAnimation(e?.loopAnimation ?? true); setPublished(e?.published ?? true);
   }
 
+  /** Plan size limit, checked as soon as a file is picked; a refused file is not kept. */
+  function fits(kind: 'target' | 'model', f: File) {
+    const tooBig = checkFileSize(limits, kind, f.size);
+    if (tooBig) toast.error(tooBig);
+    return !tooBig;
+  }
+
   async function pickModel(file: File) {
+    if (!fits('model', file)) return;
     setModelFile(file);
     const names = await extractAnimationNames(file).catch(() => [] as string[]);
     setAnimationNames(names);
@@ -167,7 +175,7 @@ export default function ExperienceEditorPage() {
                 <CardContent className="p-6 grid grid-cols-1 md:grid-cols-2 gap-6">
                   <div className="space-y-2.5">
                     <Label>Target image</Label>
-                    <FileUploader accept={{ 'image/*': ['.jpg', '.jpeg', '.png', '.webp'] }} onFileSelect={setTargetImage} currentFile={targetImage} previewUrl={existing?.targetImageUrl} id="target-image-upload" />
+                    <FileUploader accept={{ 'image/*': ['.jpg', '.jpeg', '.png', '.webp'] }} onFileSelect={(f) => { if (fits('target', f)) setTargetImage(f); }} currentFile={targetImage} previewUrl={existing?.targetImageUrl} id="target-image-upload" />
                     <p className="text-[11px] text-zinc-500">Busy, high-contrast images track best. Plain logos and text track badly.</p>
                   </div>
                   <div className="space-y-2.5">

@@ -24,13 +24,8 @@ export default function FileUploader({ accept, onFileSelect, currentFile, previe
     (acceptedFiles: File[]) => {
       if (acceptedFiles.length > 0) {
         const file = acceptedFiles[0];
+        // the preview follows currentFile (effect above), so a file the parent refuses never shows
         onFileSelect(file);
-
-        if (file.type.startsWith('image/')) {
-          setPreview(URL.createObjectURL(file));
-        } else {
-          setPreview(null);
-        }
       }
     },
     [onFileSelect],
